@@ -10,6 +10,7 @@
 
 | 文档 | 内容 | 什么时候看 |
 | --- | --- | --- |
+| [docs/COMMANDS.md](docs/COMMANDS.md) | 每个命令与子命令的确切输出、副作用、Tab 补全 | 需要准确语法、或想知道某个子命令会写什么文件时 |
 | [docs/STATUS.md](docs/STATUS.md) | 按「产物 → 传输/服务 → 消费端」拆开的每条链路状态与证据，以及只能客户端验证的实机测试清单 | 开服实测前、改完功能后确认进度时、或想知道某条链路到底做到哪一步时 |
 
 ## 它做了什么
@@ -34,26 +35,7 @@
 
 ## 命令
 
-全部需要权限等级 2（OP）。
-
-| 命令 | 说明 |
-| --- | --- |
-| `/serverlang` 或 `/serverlang status` | 查看当前语言、词条数与回退语言 |
-| `/serverlang list` | 列出所有可用语言 |
-| `/serverlang set <语言>` | 切换控制台语言并写入配置 |
-| `/serverlang reload` | 重新读取内置与外部语言文件 |
-| `/serverlang missing` | 查看控制台要过、但没有任何翻译的键 |
-
-示例：
-
-```
-> /serverlang set zh_cn
-控制台语言已切换为 zh_cn（586 条）。
-> /give Steve minecraft:diamond 3
-已将3个钻石给予Steve
-> /tp Notch 0 100 0
-已将Notch传送至0.0, 100.0, 0.0
-```
+只有一棵命令树 `/serverlang`，子命令为 `status`、`list`、`set`、`reload`、`missing`。完整说明——语法、实际输出、副作用、Tab 补全——见 [docs/COMMANDS.md](docs/COMMANDS.md)（中英双语）。
 
 ## 配置
 
@@ -131,6 +113,8 @@ ServerLangApi.languages();                                  // 所有可选语�
 ## 更新记录
 
 ### 未发布
+
+- 命令说明从 README 移出，独立到 [`docs/COMMANDS.md`](docs/COMMANDS.md)：每个子命令、实际输出、副作用与 Tab 补全，中英双语。
 
 - 没有翻译的键现在打印**英文原句**而不是裸 key：`en_us` 内置 1.20.1 原版完整语言文件，并作为最终兜底。
 - `zh_cn` / `zh_tw` 补齐了控制台能触达但此前缺失的家族——`death.*`、`multiplayer.player.*`、其余 `chat.*`，玩家进出服、死亡不再在控制台打印 key。

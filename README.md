@@ -10,6 +10,7 @@ Tell the server console to speak Chinese — or any other language — with one 
 
 | Document | What it covers | When to read it |
 | --- | --- | --- |
+| [docs/COMMANDS.md](docs/COMMANDS.md) | Every command and subcommand with its exact output, side effects and tab completion | When you need the exact syntax or want to know what a subcommand writes to disk |
 | [docs/STATUS.md](docs/STATUS.md) | Every chain split into artifact → transport → consumer, with a status per link and the list of things only a real client can verify | Before a test session, after changing a feature, or when you need to know how far a chain actually got |
 
 ## What it does
@@ -34,26 +35,7 @@ Tell the server console to speak Chinese — or any other language — with one 
 
 ## Commands
 
-All commands require permission level 2 (operator).
-
-| Command | Description |
-| --- | --- |
-| `/serverlang` or `/serverlang status` | Show the active language, entry count and fallback |
-| `/serverlang list` | List every available language |
-| `/serverlang set <language>` | Switch the console language and save it to the config |
-| `/serverlang reload` | Re-read bundled and external language files |
-| `/serverlang missing` | Keys the console asked for but nothing could translate |
-
-Example session:
-
-```
-> /serverlang set zh_cn
-控制台语言已切换为 zh_cn（586 条）。
-> /give Steve minecraft:diamond 3
-已将3个钻石给予Steve
-> /tp Notch 0 100 0
-已将Notch传送至0.0, 100.0, 0.0
-```
+Only one command tree, `/serverlang`, with the subcommands `status`, `list`, `set`, `reload` and `missing`. The full reference — syntax, exact console output, side effects and tab completion — is in [docs/COMMANDS.md](docs/COMMANDS.md) (English and 中文).
 
 ## Configuration
 
@@ -131,6 +113,8 @@ Code is MIT licensed. The bundled language files derive from Minecraft's officia
 ## Changelog
 
 ### Unreleased
+
+- Command reference moved out of the README into [`docs/COMMANDS.md`](docs/COMMANDS.md): every subcommand, its exact console output, side effects and tab completion, in English and Chinese.
 
 - Untranslated keys now print the **English original** instead of the raw key: `en_us` bundles the complete vanilla 1.20.1 language file and is used as the last-resort fallback.
 - `zh_cn` / `zh_tw` gained the console-reachable families that were missing — `death.*`, `multiplayer.player.*`, the rest of `chat.*` — so a player joining, leaving or dying no longer prints a key on the console.
