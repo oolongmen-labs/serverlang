@@ -86,16 +86,31 @@ public final class ServerLangCommand {
 
     private static int missing(CommandContext<ServerCommandSource> context) {
         ServerCommandSource source = context.getSource();
-        Set<String> missing = LanguageStore.get().missingKeys();
-        if (missing.isEmpty()) {
+        LanguageStore store = LanguageStore.get();
+        Set<String> missing = store.missingKeys();
+        Set<String> fallback = store.fallbackKeys();
+        if (missing.isEmpty() && fallback.isEmpty()) {
             reply(source, "serverlang.command.missing.none");
             return 1;
         }
-        List<String> sorted = new ArrayList<>(missing);
-        sorted.sort(String::compareTo);
-        String sample = String.join(", ", sorted.subList(0, Math.min(10, sorted.size())));
-        reply(source, "serverlang.command.missing.some", sorted.size(), sample);
+        if (!missing.isEmpty()) {
+            reply(source, "serverlang.command.missing.some", missing.size(), sample(missing));
+        }
+        if (!fallback.isEmpty()) {
+            reply(
+                    source,
+                    "serverlang.command.missing.fallback",
+                    fallback.size(),
+                    ServerLang.config().fallbackLanguage,
+                    sample(fallback));
+        }
         return 1;
+    }
+
+    private static String sample(Set<String> keys) {
+        List<String> sorted = new ArrayList<>(keys);
+        sorted.sort(String::compareTo);
+        return String.join(", ", sorted.subList(0, Math.min(10, sorted.size())));
     }
 
     private static ServerCommandSource source(CommandContext<ServerCommandSource> context) {

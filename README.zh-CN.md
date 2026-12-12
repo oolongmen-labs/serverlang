@@ -15,9 +15,10 @@
 ## 它做了什么
 
 - 接管服务端命令输出链路（`MinecraftServer#sendMessage(Text)`）。`/help`、`/tp`、`/give`、`/execute`、参数错误、命令错误全部经过这里。
-- 可翻译组件按「**API 注册 → `config/serverlang/lang/*.json` → 内置语言文件**」三层查表，再退到回退语言，最后保留原文。
+- 可翻译组件按「**API 注册 → `config/serverlang/lang/*.json` → 内置语言文件**」三层查表，再问动态翻译提供者，再退到回退语言，最后才打印键本身。
 - 日志行格式完全不变：同一个 logger、同样的前缀，只换文本。
-- 内置 `en_us`、`zh_cn`、`zh_tw`，每种 **580 条原版命令键**（`commands.*`、`command.*`、`argument.*`、`parsing.*`、`chat.type.*`），基本等于 1.20.1 原版命令反馈的全集。
+- `en_us` 内置 **1.20.1 原版完整语言文件**（6217 条），并兼作最终兜底：没有中文的键会打印英文原句，而不是裸 key。
+- `zh_cn`、`zh_tw` 各 **716 条**：控制台能触达的原版家族（`commands.*`、`command.*`、`argument.*`、`parsing.*`、`chat.*`、`death.*`、`multiplayer.player.*`）加模组自有文案。
 
 ## 它做不到什么
 
@@ -130,6 +131,14 @@ ServerLangApi.languages();                                  // 所有可选语�
 ## 更新记录
 
 ### 未发布
+
+- 没有翻译的键现在打印**英文原句**而不是裸 key：`en_us` 内置 1.20.1 原版完整语言文件，并作为最终兜底。
+- `zh_cn` / `zh_tw` 补齐了控制台能触达但此前缺失的家族——`death.*`、`multiplayer.player.*`、其余 `chat.*`，玩家进出服、死亡不再在控制台打印 key。
+- 查表顺序改为：当前语言 → 动态翻译提供者 → 回退语言 → 键本身。提供者因此可以覆盖某个语言没翻的原版键。
+- `ServerLangApi`：新增 `translateIn(language, key, args...)` 与固定参数的 `translate(key, arg)`。此前两参数调用 `translate("键", 值)` 会绑定到「语言在前」的重载并静默返回 `null`。
+- `config/serverlang/lang/` 下的坏文件现在只打一行 `WARN` 带原因，不再输出完整 Gson 堆栈。
+- `/serverlang missing` 也会报告只能由回退语言回答的键。
+- 构建：去掉 `withSourcesJar()`，它会让本地 `./gradlew build` 卡在 `:remapping sources`。
 
 - 补齐 `command.*` 这 7 个键（`command.unknown.command`、`command.context.here`、`command.unknown.argument` 等）到三个语言文件：此前 `/tp`、`/gamerule foo` 这类语法错误会在控制台打印裸 key。内置键数现为每种语言 580 条原版键。
 - 做了一次专用服务端实跑（Fabric Loader 0.15.11、Minecraft 1.20.1、fabric-api 0.92.2）：命令反馈、参数错误、`list`、`gamerule`、外部语言文件、坏文件兜底和 `translateVanillaCommandFeedback` 开关都对着真实控制台输出核过。

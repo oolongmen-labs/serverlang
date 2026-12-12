@@ -60,11 +60,40 @@ public final class ServerLangApi {
 
     /** Renders a key in the console language, or {@code null} when nothing knows it. */
     public static String translate(String key, Object... args) {
-        return translate(currentLanguage(), key, args);
+        return translateIn(currentLanguage(), key, args);
     }
 
-    /** Renders a key in a specific language, or {@code null} when nothing knows it. */
+    /**
+     * Single-argument form of {@link #translate(String, Object...)}.
+     *
+     * <p>Declared with a fixed arity on purpose: {@code translate("key", value)} would otherwise
+     * resolve to {@link #translate(String, String, Object...)} (the compiler prefers the overload
+     * with the more specific {@code String} second parameter) and silently return {@code null}.
+     */
+    public static String translate(String key, Object singleArg) {
+        return translateIn(currentLanguage(), key, singleArg);
+    }
+
+    /**
+     * Renders a key in a specific language, or {@code null} when nothing knows it.
+     *
+     * <p>Prefer {@link #translateIn(String, String, Object...)}: this overload shares its name with
+     * {@link #translate(String, Object...)} and is picked for two-argument calls that were meant for
+     * the key-first form.
+     */
     public static String translate(String language, String key, Object... args) {
+        String pattern = LanguageStore.get().pattern(language, key);
+        if (pattern == null) {
+            return null;
+        }
+        return MessageResolver.format(pattern, args, language);
+    }
+
+    /**
+     * Renders a key in an explicit language, or {@code null} when nothing knows it. Unambiguous
+     * alternative to {@code translate(language, key, args...)}.
+     */
+    public static String translateIn(String language, String key, Object... args) {
         String pattern = LanguageStore.get().pattern(language, key);
         if (pattern == null) {
             return null;

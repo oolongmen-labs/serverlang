@@ -15,9 +15,10 @@ Tell the server console to speak Chinese — or any other language — with one 
 ## What it does
 
 - Captures everything routed through the server command output chain (`MinecraftServer#sendMessage(Text)`), which is where `/help`, `/tp`, `/give`, `/execute`, argument errors and command errors all end up.
-- Renders translatable components with a translation table layered as **API registrations → `config/serverlang/lang/*.json` → bundled language files**, then the fallback language, then the original text.
+- Renders translatable components with a translation table layered as **API registrations → `config/serverlang/lang/*.json` → bundled language files**, then dynamic translation providers, then the fallback language, then the raw key.
 - Keeps the log line format untouched: the same logger and the same layout, only the text changes.
-- Ships `en_us`, `zh_cn` and `zh_tw` with **580 vanilla command keys** (`commands.*`, `command.*`, `argument.*`, `parsing.*`, `chat.type.*`), i.e. effectively the complete vanilla command feedback set for 1.20.1.
+- `en_us` bundles the **complete vanilla 1.20.1 language file** (6217 keys) and doubles as the last-resort fallback, so a key without a translation prints the English sentence instead of a raw key.
+- `zh_cn` and `zh_tw` carry **716 keys** each: every console-reachable vanilla family (`commands.*`, `command.*`, `argument.*`, `parsing.*`, `chat.*`, `death.*`, `multiplayer.player.*`) plus the mod's own messages.
 
 ## What it does not do
 
@@ -130,6 +131,14 @@ Code is MIT licensed. The bundled language files derive from Minecraft's officia
 ## Changelog
 
 ### Unreleased
+
+- Untranslated keys now print the **English original** instead of the raw key: `en_us` bundles the complete vanilla 1.20.1 language file and is used as the last-resort fallback.
+- `zh_cn` / `zh_tw` gained the console-reachable families that were missing — `death.*`, `multiplayer.player.*`, the rest of `chat.*` — so a player joining, leaving or dying no longer prints a key on the console.
+- Lookup order is now requested language → translation providers → fallback language → raw key, so a provider can override a vanilla key for a language that does not translate it.
+- `ServerLangApi`: added `translateIn(language, key, args...)` and a fixed-arity `translate(key, arg)`. Two-argument calls such as `translate("key", value)` used to bind to the language-first overload and silently return `null`.
+- A broken file in `config/serverlang/lang/` now logs one `WARN` line with the reason instead of a full Gson stack trace.
+- `/serverlang missing` also reports keys that only the fallback language could answer.
+- Build: dropped `withSourcesJar()`, which made a local `./gradlew build` hang at `:remapping sources`.
 
 - Added the seven `command.*` keys (`command.unknown.command`, `command.context.here`, `command.unknown.argument`, …) to all three language files: syntax errors such as `/tp` or `/gamerule foo` used to print the raw key on the console. The bundled set is now 580 vanilla keys per language.
 - Ran a dedicated-server smoke test (Fabric Loader 0.15.11, Minecraft 1.20.1, fabric-api 0.92.2): command feedback, argument errors, `list`, `gamerule`, the external language file, the broken-file fallback and the `translateVanillaCommandFeedback` switch were all checked against real console output.

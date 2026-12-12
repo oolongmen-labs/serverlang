@@ -45,6 +45,7 @@ public final class LanguageStore {
     private final Map<String, Map<String, String>> registered = new ConcurrentHashMap<>();
     private final List<TranslationProvider> providers = new CopyOnWriteArrayList<>();
     private final Set<String> missingKeys = ConcurrentHashMap.newKeySet();
+    private final Set<String> fallbackKeys = ConcurrentHashMap.newKeySet();
 
     private volatile List<String> languages = List.of();
 
@@ -85,7 +86,7 @@ public final class LanguageStore {
                     new TypeToken<List<String>>() {}.getType());
             return codes == null || codes.isEmpty() ? BUILTIN_FALLBACK : codes;
         } catch (Exception e) {
-            ServerLang.LOGGER.warn("Failed to read bundled language index, using built-in list", e);
+            ServerLang.LOGGER.warn("Failed to read bundled language index ({}), using built-in list", reason(e));
             return BUILTIN_FALLBACK;
         }
     }
@@ -99,7 +100,7 @@ public final class LanguageStore {
                     new InputStreamReader(in, StandardCharsets.UTF_8), MAP_TYPE);
             return map == null ? null : new ConcurrentHashMap<>(map);
         } catch (Exception e) {
-            ServerLang.LOGGER.warn("Failed to read bundled language {}", code, e);
+            ServerLang.LOGGER.warn("Failed to read bundled language {} ({})", code, reason(e));
             return null;
         }
     }
@@ -119,11 +120,12 @@ public final class LanguageStore {
                         external.put(code, new ConcurrentHashMap<>(map));
                     }
                 } catch (Exception e) {
-                    ServerLang.LOGGER.warn("Failed to read external language file {}", path, e);
+                    ServerLang.LOGGER.warn(
+                            "Failed to read external language file {} ({}), skipping it", path, reason(e));
                 }
             }
         } catch (Exception e) {
-            ServerLang.LOGGER.warn("Failed to scan external language directory {}", dir, e);
+            ServerLang.LOGGER.warn("Failed to scan external language directory {} ({})", dir, reason(e));
         }
     }
 
@@ -161,18 +163,26 @@ public final class LanguageStore {
      * knows the key. The returned string is not formatted; see {@link MessageResolver#format}.
      */
     public String pattern(String language, String key) {
-        String found = lookup(language, key);
-        if (found != null) {
-            return found;
-        }
+        String found = patternIn(language, key);
+        return found != null ? found : fallbackPattern(language, key);
+    }
+
+    /** Looks a key up in one language only, without consulting the fallback language. */
+    public String patternIn(String language, String key) {
+        return lookup(language, key);
+    }
+
+    /** Consulted after {@link #patternIn} and after the providers; records the key as fallback. */
+    public String fallbackPattern(String language, String key) {
         String fallback = ServerLang.config().fallbackLanguage;
-        if (fallback != null && !fallback.equals(language)) {
-            found = lookup(fallback, key);
-            if (found != null) {
-                return found;
-            }
+        if (fallback == null || fallback.equals(language)) {
+            return null;
         }
-        return null;
+        String found = lookup(fallback, key);
+        if (found != null) {
+            fallbackKeys.add(key);
+        }
+        return found;
     }
 
     private String lookup(String language, String key) {
@@ -223,8 +233,20 @@ public final class LanguageStore {
         return Collections.unmodifiableSet(missingKeys);
     }
 
+    /** Keys the current language could not answer but the fallback language could. */
+    public Set<String> fallbackKeys() {
+        return Collections.unmodifiableSet(fallbackKeys);
+    }
+
     public void clearMissingKeys() {
         missingKeys.clear();
+        fallbackKeys.clear();
+    }
+
+    /** One-line, stack-trace-free description of a data error. */
+    private static String reason(Throwable t) {
+        String message = t.getMessage();
+        return message == null || message.isBlank() ? t.getClass().getSimpleName() : message;
     }
 
     public void register(String language, String key, String value) {

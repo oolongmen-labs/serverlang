@@ -66,9 +66,16 @@ public final class MessageResolver {
         String key = content.getKey();
         Object[] args = content.getArgs();
 
-        String pattern = LanguageStore.get().pattern(language, key);
+        // Order matters: the requested language, then dynamic providers, then the fallback
+        // language. Providers sit before the fallback so a mod can still override a vanilla key
+        // for a language that does not translate it.
+        LanguageStore store = LanguageStore.get();
+        String pattern = store.patternIn(language, key);
         if (pattern == null) {
-            pattern = LanguageStore.get().providerTranslate(key, language, args);
+            pattern = store.providerTranslate(key, language, args);
+        }
+        if (pattern == null) {
+            pattern = store.fallbackPattern(language, key);
         }
         if (pattern != null) {
             return format(pattern, args, language);
