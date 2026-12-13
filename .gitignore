@@ -1,5 +1,19 @@
 # Gradle / build output
 .gradle/
+
+# Only the remapped loader jars are committed: fabric/forge build/libs/*.jar.
+# Everything else under build/ (intermediates, loom cache, sources) stays ignored.
+**/build/**
+!fabric/build/libs/
+!forge/build/libs/
+fabric/build/libs/*
+forge/build/libs/*
+!fabric/build/libs/*.jar
+!forge/build/libs/*.jar
+fabric/build/libs/*-sources.jar
+forge/build/libs/*-sources.jar
+fabric/build/libs/*-dev-shadow.jar
+forge/build/libs/*-dev-shadow.jar
 out/
 run/
 

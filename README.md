@@ -114,6 +114,8 @@ Shared code lives in `src/main/java` and is compiled by both subprojects; each p
 
 Requires JDK 17. GitHub Actions builds every push ([build.yml](.github/workflows/build.yml)).
 
+**The loader jars are committed**: `fabric/build/libs/serverlang-fabric-*.jar` and `forge/build/libs/serverlang-forge-*.jar` are tracked (only compiler intermediates, loom cache, `*-sources.jar` and `*-dev-shadow.jar` are ignored). Rebuild and commit after code changes so the repo always carries a downloadable jar; the 261 B shell at `build/libs/` is an intermediate and stays out.
+
 ## Credits and licensing
 
 Code is MIT licensed. The bundled language files derive from Minecraft's official translations and are included for interoperability with the game they belong to; they are not covered by the MIT grant. See [NOTICE.md](NOTICE.md).
@@ -121,6 +123,8 @@ Code is MIT licensed. The bundled language files derive from Minecraft's officia
 ## Changelog
 
 ### Unreleased
+
+- **Loader jars are committed.** `.gitignore` used to let the whole `build/` directory through; it now whitelists only `fabric/build/libs/*.jar` and `forge/build/libs/*.jar` (intermediates, loom cache, `*-sources.jar`, `*-dev-shadow.jar` stay ignored), and both remapped jars are tracked so GitHub always carries a downloadable build.
 
 - **Package renamed** to `com.lamian.serverlang` (`io.github.railwayloverlm.serverlang` before) to avoid collisions. Breaking for source and binary: integrated mods must update imports and recompile. Mod id, `config/serverlang.json` and `assets/serverlang/lang/` are unchanged. Both jars were rebuilt and re-run on Fabric 1.20.1 and Forge 47.4.29 with unchanged output.
 - **`ServerLangApi` cleaned up**: the language-first `translate(language, key, args...)` overload and the fixed-arity `translate(key, arg)` are gone. Only `translate(key, args...)` (console language) and `translateIn(language, key, args...)` remain, so `translate("key", value)` can no longer bind to the wrong overload and return `null`. `API_VERSION` is now `0.2`.
