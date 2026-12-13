@@ -1,6 +1,6 @@
-package com.lamian.translation.lang;
+package com.lamian.serverlang.lang;
 
-import com.lamian.translation.ServerLang;
+import com.lamian.serverlang.ServerLang;
 import net.minecraft.text.LiteralTextContent;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;

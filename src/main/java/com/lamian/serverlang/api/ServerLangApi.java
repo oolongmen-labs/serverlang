@@ -1,8 +1,8 @@
-package com.lamian.translation.api;
+package com.lamian.serverlang.api;
 
-import com.lamian.translation.ServerLang;
-import com.lamian.translation.lang.LanguageStore;
-import com.lamian.translation.lang.MessageResolver;
+import com.lamian.serverlang.ServerLang;
+import com.lamian.serverlang.lang.LanguageStore;
+import com.lamian.serverlang.lang.MessageResolver;
 import net.minecraft.server.command.CommandOutput;
 import net.minecraft.text.Text;
 
@@ -25,7 +25,7 @@ import java.util.Map;
  */
 public final class ServerLangApi {
     /** API contract version; bumped when a source-incompatible change happens. */
-    public static final String API_VERSION = "0.1";
+    public static final String API_VERSION = "0.2";
 
     private ServerLangApi() {}
 
@@ -64,34 +64,11 @@ public final class ServerLangApi {
     }
 
     /**
-     * Single-argument form of {@link #translate(String, Object...)}.
+     * Renders a key in an explicit language, or {@code null} when nothing knows it.
      *
-     * <p>Declared with a fixed arity on purpose: {@code translate("key", value)} would otherwise
-     * resolve to {@link #translate(String, String, Object...)} (the compiler prefers the overload
-     * with the more specific {@code String} second parameter) and silently return {@code null}.
-     */
-    public static String translate(String key, Object singleArg) {
-        return translateIn(currentLanguage(), key, singleArg);
-    }
-
-    /**
-     * Renders a key in a specific language, or {@code null} when nothing knows it.
-     *
-     * <p>Prefer {@link #translateIn(String, String, Object...)}: this overload shares its name with
-     * {@link #translate(String, Object...)} and is picked for two-argument calls that were meant for
-     * the key-first form.
-     */
-    public static String translate(String language, String key, Object... args) {
-        String pattern = LanguageStore.get().pattern(language, key);
-        if (pattern == null) {
-            return null;
-        }
-        return MessageResolver.format(pattern, args, language);
-    }
-
-    /**
-     * Renders a key in an explicit language, or {@code null} when nothing knows it. Unambiguous
-     * alternative to {@code translate(language, key, args...)}.
+     * <p>There is deliberately no {@code translate(language, key, args...)} overload: a two-argument
+     * call such as {@code translate("key", value)} would bind to it instead of {@link
+     * #translate(String, Object...)} and silently return {@code null}.
      */
     public static String translateIn(String language, String key, Object... args) {
         String pattern = LanguageStore.get().pattern(language, key);

@@ -1,9 +1,9 @@
-package com.lamian.translation.lang;
+package com.lamian.serverlang.lang;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
-import com.lamian.translation.ServerLang;
-import com.lamian.translation.api.TranslationProvider;
+import com.lamian.serverlang.ServerLang;
+import com.lamian.serverlang.api.TranslationProvider;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;

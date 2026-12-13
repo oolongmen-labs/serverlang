@@ -1,4 +1,4 @@
-package com.lamian.translation.api;
+package com.lamian.serverlang.api;
 
 /**
  * Dynamic translation hook for mods that build their text at runtime.

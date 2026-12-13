@@ -1,8 +1,8 @@
-package com.lamian.translation.mixin;
+package com.lamian.serverlang.mixin;
 
-import com.lamian.translation.ServerLang;
-import com.lamian.translation.config.ServerLangConfig;
-import com.lamian.translation.lang.MessageResolver;
+import com.lamian.serverlang.ServerLang;
+import com.lamian.serverlang.config.ServerLangConfig;
+import com.lamian.serverlang.lang.MessageResolver;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.text.Text;
 import org.slf4j.Logger;

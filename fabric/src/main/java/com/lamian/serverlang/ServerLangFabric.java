@@ -1,4 +1,4 @@
-package com.lamian.translation;
+package com.lamian.serverlang;
 
 import net.fabricmc.api.ModInitializer;
 

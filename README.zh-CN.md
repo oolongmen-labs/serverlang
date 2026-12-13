@@ -66,7 +66,7 @@
 ## 给其它模组的接口
 
 ```java
-import com.lamian.translation.api.ServerLangApi;
+import com.lamian.serverlang.api.ServerLangApi;
 
 public void onInitialize() {
     ServerLangApi.register("mymod.command.done", "en_us", "Done: %s");
@@ -74,7 +74,7 @@ public void onInitialize() {
 }
 ```
 
-> 包名提示：接口位于 `com.lamian.translation.api`（原 `io.github.railwayloverlm.serverlang.api`）。已对接的模组需要改 `import` 并重新编译；模组 id、配置路径、语言资源路径都没有变。
+> 包名提示：接口位于 `com.lamian.serverlang.api`（原 `io.github.railwayloverlm.serverlang.api`）。已对接的模组需要改 `import` 并重新编译；模组 id、配置路径、语言资源路径都没有变。
 
 之后任何走到服务端控制台的 `Text.translatable("mymod.command.done", 参数)` 都会按当前语言打印，调用处一行都不用改。没注册翻译的消息保持原文，所以翻译不全也不会影响功能。
 
@@ -131,7 +131,7 @@ ServerLangApi.languages();                                  // 所有可选语�
 - 没有翻译的键现在打印**英文原句**而不是裸 key：`en_us` 内置 1.20.1 原版完整语言文件，并作为最终兜底。
 - `zh_cn` / `zh_tw` 补齐了控制台能触达但此前缺失的家族——`death.*`、`multiplayer.player.*`、其余 `chat.*`，玩家进出服、死亡不再在控制台打印 key。
 - 查表顺序改为：当前语言 → 动态翻译提供者 → 回退语言 → 键本身。提供者因此可以覆盖某个语言没翻的原版键。
-- `ServerLangApi`：新增 `translateIn(language, key, args...)` 与固定参数的 `translate(key, arg)`。此前两参数调用 `translate("键", 值)` 会绑定到「语言在前」的重载并静默返回 `null`。
+- `ServerLangApi`：此前两参数调用 `translate("键", 值)` 会绑定到「语言在前」的重载并静默返回 `null`。先用 `translateIn(...)` 规避，后来直接删掉了那个重载。
 - `config/serverlang/lang/` 下的坏文件现在只打一行 `WARN` 带原因，不再输出完整 Gson 堆栈。
 - `/serverlang missing` 也会报告只能由回退语言回答的键。
 - 构建：去掉 `withSourcesJar()`，它会让本地 `./gradlew build` 卡在 `:remapping sources`。

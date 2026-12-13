@@ -1,8 +1,8 @@
-package com.lamian.translation;
+package com.lamian.serverlang;
 
-import com.lamian.translation.command.ServerLangCommand;
-import com.lamian.translation.config.ServerLangConfig;
-import com.lamian.translation.lang.LanguageStore;
+import com.lamian.serverlang.command.ServerLangCommand;
+import com.lamian.serverlang.config.ServerLangConfig;
+import com.lamian.serverlang.lang.LanguageStore;
 import dev.architectury.event.events.common.CommandRegistrationEvent;
 import dev.architectury.platform.Platform;
 import dev.architectury.utils.Env;
@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory;
  * <p>ServerLang localizes what the dedicated server console prints. Vanilla command feedback is
  * captured at {@code MinecraftServer#sendMessage(Text)} and rendered through a translation table
  * that is bundled with the mod, extendable by other mods through {@link
- * com.lamian.translation.api.ServerLangApi}.
+ * com.lamian.serverlang.api.ServerLangApi}.
  *
  * <p>Loader specific entry points call {@link #init()}; this class itself names no loader API.
  */

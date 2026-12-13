@@ -66,7 +66,7 @@ Placeholders follow Minecraft's own rules: `%s`, `%1$s`, `%2$s` and `%%`. A key 
 ## API for other mods
 
 ```java
-import com.lamian.translation.api.ServerLangApi;
+import com.lamian.serverlang.api.ServerLangApi;
 
 public void onInitialize() {
     ServerLangApi.register("mymod.command.done", "en_us", "Done: %s");
@@ -74,7 +74,7 @@ public void onInitialize() {
 }
 ```
 
-> Package note: the API lives in `com.lamian.translation.api` (renamed from `io.github.railwayloverlm.serverlang.api`). Mods that already integrated need to update their imports and recompile; the mod id, config path and language asset path are unchanged.
+> Package note: the API lives in `com.lamian.serverlang.api` (renamed from `io.github.railwayloverlm.serverlang.api`). Mods that already integrated need to update their imports and recompile; the mod id, config path and language asset path are unchanged.
 
 After that, any `Text.translatable("mymod.command.done", value)` that reaches the server console is printed in the console language — no call site has to change. Messages without a registered translation keep their original text, so a partial translation never breaks anything.
 
@@ -122,7 +122,8 @@ Code is MIT licensed. The bundled language files derive from Minecraft's officia
 
 ### Unreleased
 
-- **Package renamed** to `com.lamian.translation` (`io.github.railwayloverlm.serverlang` before) to avoid collisions. Breaking for source and binary: integrated mods must update imports and recompile. Mod id, `config/serverlang.json` and `assets/serverlang/lang/` are unchanged. Both jars were rebuilt and re-run on Fabric 1.20.1 and Forge 47.4.29 with identical console output.
+- **Package renamed** to `com.lamian.serverlang` (`io.github.railwayloverlm.serverlang` before) to avoid collisions. Breaking for source and binary: integrated mods must update imports and recompile. Mod id, `config/serverlang.json` and `assets/serverlang/lang/` are unchanged. Both jars were rebuilt and re-run on Fabric 1.20.1 and Forge 47.4.29 with unchanged output.
+- **`ServerLangApi` cleaned up**: the language-first `translate(language, key, args...)` overload and the fixed-arity `translate(key, arg)` are gone. Only `translate(key, args...)` (console language) and `translateIn(language, key, args...)` remain, so `translate("key", value)` can no longer bind to the wrong overload and return `null`. `API_VERSION` is now `0.2`.
 - **Cross-platform build.** The project is now an Architectury multi-project build: one source tree under `src/main/java`, compiled by `:fabric` and `:forge`, producing `serverlang-fabric-*.jar` and `serverlang-forge-*.jar`. Fabric 1.20.1 (Loader 0.15.11) and Forge 1.20.1 (47.4.29) were both run for real with Architectury API 9.2.14 and produced identical console output.
 - The three loader-specific call sites were replaced (`CommandRegistrationEvent`, `Platform#getConfigFolder`/`getGameFolder`, two thin entry classes). `ServerLangApi` is unchanged, so mods already compiling against it keep working.
 - Forge needed a fixed refmap name plus the `MixinConfigs` manifest attribute; without either the console mixin silently misses its target. Documented in [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md).
@@ -132,7 +133,7 @@ Code is MIT licensed. The bundled language files derive from Minecraft's officia
 - Untranslated keys now print the **English original** instead of the raw key: `en_us` bundles the complete vanilla 1.20.1 language file and is used as the last-resort fallback.
 - `zh_cn` / `zh_tw` gained the console-reachable families that were missing — `death.*`, `multiplayer.player.*`, the rest of `chat.*` — so a player joining, leaving or dying no longer prints a key on the console.
 - Lookup order is now requested language → translation providers → fallback language → raw key, so a provider can override a vanilla key for a language that does not translate it.
-- `ServerLangApi`: added `translateIn(language, key, args...)` and a fixed-arity `translate(key, arg)`. Two-argument calls such as `translate("key", value)` used to bind to the language-first overload and silently return `null`.
+- `ServerLangApi`: two-argument calls such as `translate("key", value)` used to bind to a language-first overload and silently return `null`. First worked around with `translateIn(...)`; that overload has since been removed outright.
 - A broken file in `config/serverlang/lang/` now logs one `WARN` line with the reason instead of a full Gson stack trace.
 - `/serverlang missing` also reports keys that only the fallback language could answer.
 - Build: dropped `withSourcesJar()`, which made a local `./gradlew build` hang at `:remapping sources`.

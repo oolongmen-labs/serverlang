@@ -17,7 +17,7 @@
   "environment": "server",
   "entrypoints": {
     "main": [
-      "com.lamian.translation.ServerLangFabric"
+      "com.lamian.serverlang.ServerLangFabric"
     ]
   },
   "mixins": [

@@ -1,8 +1,8 @@
-package com.lamian.translation.config;
+package com.lamian.serverlang.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.lamian.translation.ServerLang;
+import com.lamian.serverlang.ServerLang;
 import dev.architectury.platform.Platform;
 
 import java.io.IOException;

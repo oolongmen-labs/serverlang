@@ -82,8 +82,8 @@ Minecraft 1.20.1 官方语言文件 ──[筛选 commands./command./argument./p
 | `register` / `registerAll` | ✅ 已实现 | 实跑测试模组：注册覆盖 `serverlang.command.list` 后控制台输出 `[API静态] 语言有：...` |
 | `registerProvider` 动态翻译 | ✅ 已实现 | 实跑测试模组：provider 接管 `commands.list.players` |
 | 模组注册新语言 | ✅ 已实现 | 实跑：测试模组注册 `mod_lang` 后出现在 `/serverlang list` 与 `set` 补全里 |
-| `translate` / `translateIn` / `hasTranslation` | ✅ 已实现 | 实跑测试模组：`hasTranslation` 为 true，`translate("键","参数")` 与 `translateIn("zh_cn","键","参数")` 均返回渲染结果 |
-| 重载 `translate(String key, Object... args)` 与 `translate(String language, String key, Object... args)` 的二义性 | 🟠 部分 | 两参数调用 `translate("键", 值)` 会被编译器绑到「语言在前」的重载并返回 `null`；已通过新增 `translateIn` 与固定参数 `translate(key, arg)` 规避，旧签名保留未删，故仍存在三参数以上的歧义可能 |
+| `translate` / `translateIn` / `hasTranslation` | ✅ 已实现 | `hasTranslation` 为 true；`translate("键",值)` 走当前语言，`translateIn("zh_cn","键",值)` 走指定语言。`API_VERSION` 升至 `0.2` |
+| 重载二义性（`translate(key,args)` vs `translate(language,key,args)`） | ✅ 已实现 | 已删除「语言在前」的 `translate` 重载与固定参数 `translate(key,arg)`，只保留 `translate(String, Object...)` + `translateIn(String,String,Object...)`。`javap` 确认 jar 内 `translate` 只剩一个签名，编译期无法再绑错 |
 
 ### 5. 命令与配置链路
 
@@ -118,7 +118,7 @@ src/main/java（唯一一份源码）
 
 | 环节 | 状态 | 说明 / 证据 |
 |---|---|---|
-| 共享源码被两端各自编译 | ✅ 已实现 | `build.gradle` 用 `srcDirs = [rootProject.src/main/java, <platform>/src/main/java]`；两端 `./gradlew build` 均成功，产物各含完整 `com/lamian/translation/**` |
+| 共享源码被两端各自编译 | ✅ 已实现 | `build.gradle` 用 `srcDirs = [rootProject.src/main/java, <platform>/src/main/java]`；两端 `./gradlew build` 均成功，产物各含完整 `com/lamian/serverlang/**` |
 | 根工程不再重复编译共享源码 | ✅ 已实现 | `rootProject.sourceSets.main.{java,resources}.srcDirs = []`，否则根工程会报缺 Minecraft 依赖 |
 | 入口拆分（`ServerLangFabric` / `ServerLangForge`） | ✅ 已实现 | 实跑：Fabric 日志 `ServerLang loaded 3 language(s)`；Forge 日志同句（`modloading-worker-0` 线程） |
 | 命令注册改为 `CommandRegistrationEvent` | ✅ 已实现 | 实跑两端 `/serverlang status|list|set|reload|missing` 全部响应 |
@@ -130,7 +130,7 @@ src/main/java（唯一一份源码）
 | `serverlang.mixins.json` 声明 `minVersion` | ✅ 已实现 | 加入 `"minVersion": "0.8"` 后 Forge 启动不再打 `does not specify "minVersion"` 的 ERROR |
 | 两端命令输出逐行一致 | ✅ 已实现 | 同一串 9 条命令，两端 `status/list/time set/gamerule/set zh_tw/time set night/set en_us/missing/reload/set xx_yy` 输出文本完全相同 |
 | 第三方模组 API 二进制兼容（跨平台改建本身） | ✅ 已实现 | `ServerLangApi`、`TranslationProvider` 签名未改；仅 `ServerLang` 内部由 `implements ModInitializer` 改为静态 `init()`（模组内部类，非公开接口） |
-| 包名迁移后两端仍可用 | ✅ 已实现 | 包名 `io.github.railwayloverlm.serverlang` → `com.lamian.translation`；两端重新构建并实跑，`status`/`time set`/`gamerule`/`set zh_tw` 输出正常，refmap 指向 `com/lamian/translation/mixin/MinecraftServerMixin`。**注意：这对已对接模组是破坏性改动**，需改 `import` 后重新编译 |
+| 包名迁移后两端仍可用 | ✅ 已实现 | 包名 `io.github.railwayloverlm.serverlang` → `com.lamian.serverlang`；两端重新构建并实跑（2026-12-13 复测），`status`/`time set`/`set zh_tw`/`reload` 输出正常，refmap 指向 `com/lamian/serverlang/mixin/MinecraftServerMixin`。**这对已对接模组是破坏性改动**，需改 `import` 后重新编译 |
 | 1.20.2+ / NeoForge | ⛔ 未实现 | 未立项；需要新的一套构建与映射 |
 
 ### 8. 玩家侧隔离链路
@@ -186,6 +186,7 @@ src/main/java（唯一一份源码）
 | 2026-12-13 | Fabric Loader 0.15.11 + MC 1.20.1 + Architectury API 9.2.14 + fabric-api 0.92.2，JDK 17，Linux 无头 | 跨平台改建后 Fabric 端 9 条命令全通过，mixin 生效 | 首启需下载 loader 与 MC 服务端，约 2 分钟 |
 | 2026-12-13 | Forge 1.20.1-47.4.29 + Architectury API 9.2.14，JDK 17，Linux 无头 | Forge 端同一串命令输出与 Fabric 逐行一致 | 首次启动曾因首启工件（`ImmediateWindowHandler` 阶段 coremod 报错）崩一次，二次启动即正常；无模组/仅 Architectury/两者齐装三种组合均已对照 |
 | 2026-12-13 | 包名迁移后复测：Fabric Loader 0.15.11 / Forge 47.4.29，各装 Architectury API 9.2.14 | 两端均正常，mixin 仍命中，输出与迁移前一致 | 迁移只动 Java 包名，模组 id、配置路径、语言资源路径未变 |
+| 2026-12-13 | 包名定为 `com.lamian.serverlang` + 清理 `translate` 重载后复测：同上两端 | 两端 `status`/`time set`/`set zh_tw`/`time set night`/`reload` 全部正常，输出与清理前一致 | 折叠重载只影响 API 使用者，不影响命令链路；`javap` 确认只剩一个 `translate` 签名 |
 
 ### 本轮实跑发现（2026-12-11）
 
@@ -200,7 +201,7 @@ src/main/java（唯一一份源码）
 1. `en_us` 改为内置 1.20.1 原版完整语言文件（6217 条），作为最终兜底层——任何语言查不到的键都回退成英文原句，不再打印 key。
 2. `zh_cn` / `zh_tw` 补齐 `death.*`（99 条）、`multiplayer.player.*`（4 条）、其余 `chat.*`，共 716 条。
 3. 查表顺序调整为「当前语言 → 动态 provider → 回退语言 → 键」，provider 因此可以覆盖某个语言没翻的原版键（实跑已确认 `zz_empty` 下能接管 `commands.list.players`）。
-4. `ServerLangApi` 新增 `translateIn(language, key, args...)` 与固定参数 `translate(key, arg)`，绕开两参数调用的重载二义性；旧签名全部保留。
+4. `ServerLangApi` 新增 `translateIn(language, key, args...)`。2026-12-13 进一步删除了「语言在前」的 `translate` 重载，二义性从签名层面消失（API_VERSION 0.2）。
 5. `/serverlang missing` 增加「只能由回退语言回答」的键统计。
 6. 坏 JSON 只打一行 WARN；`build.gradle` 去掉 `withSourcesJar()`，本地构建恢复正常。
 
