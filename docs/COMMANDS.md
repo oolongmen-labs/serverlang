@@ -7,6 +7,8 @@ Every command this mod adds, what it does, and what it prints.
 - 模组 id `serverlang`；所有命令都要求权限等级 2（OP）；没有别名。
 - The console always satisfies level 2, so these commands work on the server console directly.
 - 控制台天然满足权限等级 2，因此可以直接在服务端控制台里执行。
+- The command tree is identical on Fabric and Forge — it is registered through Architectury's `CommandRegistrationEvent`, so the syntax, output and tab completion below apply to both jars.
+- Fabric 与 Forge 两端的命令树完全相同（经 Architectury 的 `CommandRegistrationEvent` 注册），下面的语法、输出与补全对两个 jar 都适用。
 
 ---
 

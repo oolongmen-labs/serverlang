@@ -1,0 +1,9 @@
+architectury {
+    platformSetupLoomIde()
+    fabric()
+}
+
+dependencies {
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modApi "dev.architectury:architectury-fabric:${project.architectury_api_version}"
+}

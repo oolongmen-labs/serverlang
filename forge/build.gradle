@@ -1,0 +1,9 @@
+architectury {
+    platformSetupLoomIde()
+    forge()
+}
+
+dependencies {
+    forge "net.minecraftforge:forge:${project.forge_version}"
+    modApi "dev.architectury:architectury-forge:${project.architectury_api_version}"
+}

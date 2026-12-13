@@ -3,7 +3,7 @@ package io.github.railwayloverlm.serverlang.config;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import io.github.railwayloverlm.serverlang.ServerLang;
-import net.fabricmc.loader.api.FabricLoader;
+import dev.architectury.platform.Platform;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -34,7 +34,7 @@ public final class ServerLangConfig {
     public String externalLanguageDirectory = "config/serverlang/lang";
 
     public static ServerLangConfig load() {
-        file = FabricLoader.getInstance().getConfigDir().resolve(ServerLang.MOD_ID + ".json");
+        file = Platform.getConfigFolder().resolve(ServerLang.MOD_ID + ".json");
         ServerLangConfig loaded = null;
         if (Files.exists(file)) {
             try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
@@ -77,6 +77,6 @@ public final class ServerLangConfig {
     }
 
     public Path externalLanguagePath() {
-        return FabricLoader.getInstance().getGameDir().resolve(externalLanguageDirectory);
+        return Platform.getGameFolder().resolve(externalLanguageDirectory);
     }
 }

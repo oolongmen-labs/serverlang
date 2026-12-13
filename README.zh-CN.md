@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-让 Minecraft **1.20.1 (Fabric) 专用服务端**的控制台说中文——或者任何别的语言。
+让 Minecraft **1.20.1 专用服务端**的控制台说中文——或者任何别的语言。**同一份源码同时构建 Fabric 与 Forge 两个版本。**
 
 一条命令切换语言，原版命令反馈、参数错误提示、内置控制台消息全部按所选语言输出；没有对应翻译的内容保持原本的英文。其它模组可以通过一个小接口把自己的翻译接进来。
 
@@ -11,6 +11,7 @@
 | 文档 | 内容 | 什么时候看 |
 | --- | --- | --- |
 | [docs/COMMANDS.md](docs/COMMANDS.md) | 每个命令与子命令的确切输出、副作用、Tab 补全 | 需要准确语法、或想知道某个子命令会写什么文件时 |
+| [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md) | 同一份源码如何同时构建 Fabric 与 Forge：目录结构、三处 loader 专有调用、refmap 与 `MixinConfigs` 要求、版本对应表、实跑证据 | 改构建、加平台、或想知道 Forge 端为什么不一样时 |
 | [docs/STATUS.md](docs/STATUS.md) | 按「产物 → 传输/服务 → 消费端」拆开的每条链路状态与证据，以及只能客户端验证的实机测试清单 | 开服实测前、改完功能后确认进度时、或想知道某条链路到底做到哪一步时 |
 
 ## 它做了什么
@@ -29,8 +30,8 @@
 
 ## 安装
 
-1. Minecraft 1.20.1，Fabric Loader 0.15 及以上。
-2. 把 `serverlang-<版本>+mc1.20.1.jar` 和 Fabric API 丢进 `mods/`。
+1. Minecraft 1.20.1，Fabric Loader 0.15 及以上，或 Forge 47.x。
+2. 把对应加载器的 jar——`serverlang-fabric-<版本>+mc1.20.1.jar` 或 `serverlang-forge-<版本>+mc1.20.1.jar`——和 **Architectury API 9.2.14**（同一加载器版本）丢进 `mods/`。Fabric 端还需要 Fabric API，因为 Architectury API 依赖它。
 3. 启动服务器。首次启动即为中文（`config/serverlang.json` 里 `"language": "zh_cn"`）。
 
 ## 命令
@@ -91,18 +92,23 @@ ServerLangApi.languages();                                  // 所有可选语�
 
 | Minecraft | 状态 |
 | --- | --- |
-| 1.20.1 | 主目标，每次 push 由 CI 构建 |
-| 1.20.2 – 1.20.6 | 同一套源码预计可编译，需要用对应映射重新构建 |
+| 1.20.1 | 主目标；同一份源码构建 Fabric 与 Forge 两个 jar，两端均已实跑 |
+| 1.20.2 – 1.20.6 | 暂不支持；Forge 在该版本分裂为 NeoForge，将来另开一套 |
 | 1.21+ | 不支持，文本组件 API 已重构，需要单独分支 |
 
-模组是服务端专用（`environment: "server"`），客户端不会加载。
+模组是服务端专用：`fabric.mod.json` 声明 `environment: "server"`，`ServerLang.init()` 另外校验 `Platform.getEnvironment() == Env.SERVER`，因此即使客户端误装，控制台输出也不会被改写。
 
 ## 构建
 
 ```bash
-./gradlew build
-# 产物：build/libs/serverlang-<版本>+mc1.20.1.jar
+./gradlew build              # 两端一起
+./gradlew :fabric:build      # 只构建 Fabric
+./gradlew :forge:build       # 只构建 Forge
+# 产物：fabric/build/libs/serverlang-fabric-<版本>+mc1.20.1.jar
+#       forge/build/libs/serverlang-forge-<版本>+mc1.20.1.jar
 ```
+
+共享代码在 `src/main/java`，由两个子项目各自编译；每个平台只额外提供入口类与模组元数据。细节见 [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md)。
 
 需要 JDK 17。每次 push 由 GitHub Actions 自动构建（[build.yml](.github/workflows/build.yml)）。
 
@@ -113,6 +119,10 @@ ServerLangApi.languages();                                  // 所有可选语�
 ## 更新记录
 
 ### 未发布
+
+- **跨平台构建**：项目改为 Architectury 多项目结构，`src/main/java` 一份源码由 `:fabric` 与 `:forge` 分别编译，产出 `serverlang-fabric-*.jar` 与 `serverlang-forge-*.jar`。Fabric 1.20.1（Loader 0.15.11）与 Forge 1.20.1（47.4.29）均配 Architectury API 9.2.14 实跑通过，两端输出逐行一致。
+- 三处 loader 专有调用已替换（`CommandRegistrationEvent`、`Platform#getConfigFolder`/`getGameFolder`、两个薄入口类）。`ServerLangApi` 一行未改，已对接的模组无需重新适配。
+- Forge 端需要固定的 refmap 文件名与 `MixinConfigs` 清单属性，缺任一项 mixin 会静默不生效。详见 [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md)。
 
 - 命令说明从 README 移出，独立到 [`docs/COMMANDS.md`](docs/COMMANDS.md)：每个子命令、实际输出、副作用与 Tab 补全，中英双语。
 
@@ -129,12 +139,4 @@ ServerLangApi.languages();                                  // 所有可选语�
 - 新增 `docs/STATUS.md`：按链路列出状态（产物 → 传输/服务 → 消费端）与每环证据，附 P0/P1/P2 实机测试清单和空的实测记录表。
 - README 增加文档索引表；此后每次功能改动除了更新记录，`docs/STATUS.md` 的状态列也要一起改。
 
-### 0.1.0 — 首个版本
-
-- `MinecraftServer#sendMessage(Text)` 上的控制台改写 Mixin，保留原版 logger 与日志格式。
-- 三层语言存储：API 注册、外部 `config/serverlang/lang/*.json`、内置资源，再加回退语言。
-- `/serverlang` 及 `status`、`list`、`set`、`reload`、`missing` 子命令。
-- JSON 配置：语言、回退语言、改写开关、缺失键日志。
-- 内置 `en_us`、`zh_cn`、`zh_tw`，各 573 条原版命令键（`commands.*`、`argument.*`、`parsing.*`、`chat.type.*`），外加模组自身命令消息。
-- 公开接口：`ServerLangApi.register`、`registerAll`、`registerProvider`、`translate`、`resolve`、`send`、`languages`。
-- GitHub Actions 构建工作流。
+更早的条目归档在 [docs/CHANGELOG_ARCHIVE.md](docs/CHANGELOG_ARCHIVE.md)。

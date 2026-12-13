@@ -100,15 +100,39 @@ Minecraft 1.20.1 官方语言文件 ──[筛选 commands./command./argument./p
 
 | 环节 | 状态 | 说明 / 证据 |
 |---|---|---|
-| Gradle 8.7 + Loom 1.6 + Yarn 1.20.1+build.10 组合可用 | ✅ 已实现 | 本地 `./gradlew build` 成功（3m42s，`Fabric Loom: 1.6.12`），产出 `serverlang-0.1.0+mc1.20.1.jar` |
+| Gradle 8.7 + Architectury Loom 1.3 + Architectury Plugin 3.4 + Yarn 1.20.1+build.10 组合可用 | ✅ 已实现 | `./gradlew :fabric:build :forge:build` 成功，两端各出 jar；构建日志 `Architect Plugin: 3.4.138 / Architectury Loom: 1.4.383` |
 | 本地构建不再卡死 | ✅ 已实现 | 已从 `build.gradle` 去掉 `withSourcesJar()`（卡在 `SourceRemapper.createMercuryWithClassPath`）；本地 `./gradlew build` 41 秒完成，连续三次构建均成功 |
 | CI 构建（`./gradlew build` + 上传产物） | ✅ 已实现 | GitHub Actions `build` 工作流在 main 上 passing |
-| 产物命名 | ✅ 已实现 | 实际产物 `build/libs/serverlang-0.1.0+mc1.20.1.jar` |
+| 产物命名 | ✅ 已实现 | 改建后为两个产物：`fabric/build/libs/serverlang-fabric-0.1.0+mc1.20.1.jar`、`forge/build/libs/serverlang-forge-0.1.0+mc1.20.1.jar` |
 | 版本约束（`>=1.20 <1.20.2`） | ✅ 已实现 | `fabric.mod.json` 静态声明 |
-| 1.20.2 – 1.20.6 兼容 | ⛔ 未实现 | 未换映射构建、未实跑；README 只写「预计可编译」。`fabric.mod.json` 的 `minecraft` 约束会让不支持的版本在加载期直接拒绝并给出明确提示，属于预期内的优雅失败 |
+| 1.20.2 – 1.20.6 兼容 | ⛔ 未实现 | 该版本段 Forge 分裂为 NeoForge，已定为以后单独做；`fabric.mod.json` 的 `minecraft: >=1.20 <1.20.2` 会让不支持的版本在加载期明确拒绝，属预期内的优雅失败 |
 | 1.21+ | ⛔ 未实现 | 文本组件 API 已重构，需要单独分支 |
 
-### 7. 玩家侧隔离链路
+### 7. 跨平台构建链路（Architectury，同一份源码 → 两个 jar）
+
+```
+src/main/java（唯一一份源码）
+   ├─ :fabric  → serverlang-fabric-<ver>+mc1.20.1.jar  → Fabric Loader 0.15.11
+   └─ :forge   → serverlang-forge-<ver>+mc1.20.1.jar   → Forge 47.4.29
+```
+
+| 环节 | 状态 | 说明 / 证据 |
+|---|---|---|
+| 共享源码被两端各自编译 | ✅ 已实现 | `build.gradle` 用 `srcDirs = [rootProject.src/main/java, <platform>/src/main/java]`；两端 `./gradlew build` 均成功，产物各含完整 `io/github/railwayloverlm/serverlang/**` |
+| 根工程不再重复编译共享源码 | ✅ 已实现 | `rootProject.sourceSets.main.{java,resources}.srcDirs = []`，否则根工程会报缺 Minecraft 依赖 |
+| 入口拆分（`ServerLangFabric` / `ServerLangForge`） | ✅ 已实现 | 实跑：Fabric 日志 `ServerLang loaded 3 language(s)`；Forge 日志同句（`modloading-worker-0` 线程） |
+| 命令注册改为 `CommandRegistrationEvent` | ✅ 已实现 | 实跑两端 `/serverlang status|list|set|reload|missing` 全部响应 |
+| 配置目录改为 `Platform#getConfigFolder` | ✅ 已实现 | 实跑两端首启生成 `config/serverlang.json`，`set` 后落盘 |
+| 客户端环境被动跳过 | 🟡 待实机 | `Platform.getEnvironment() == Env.SERVER` 才置 `active`，mixin 首行即返回；服务端无法构造客户端对照，需真人客户端装 Forge 版验证 |
+| Forge 侧 refmap 生效 | ✅ 已实现 | `serverlang-refmap.json` 内 `sendMessage(...)V → m_213846_(Component)V`；实跑 `time set day` 输出中文，证明 mixin 真的命中（未命中会因 `defaultRequire: 1` 直接崩） |
+| Forge 侧 `MixinConfigs` 清单属性 | ✅ 已实现 | `unzip -p ... META-INF/MANIFEST.MF` 可见 `MixinConfigs: serverlang.mixins.json`；移除此属性前实跑会出现 `@Mixin target ... was not found` |
+| Fabric 侧 mixin 仍自动带 refmap | ✅ 已实现 | Fabric jar 的 `serverlang.mixins.json` 含 `"refmap": "serverlang-refmap.json"` 且文件存在 |
+| `serverlang.mixins.json` 声明 `minVersion` | ✅ 已实现 | 加入 `"minVersion": "0.8"` 后 Forge 启动不再打 `does not specify "minVersion"` 的 ERROR |
+| 两端命令输出逐行一致 | ✅ 已实现 | 同一串 9 条命令，两端 `status/list/time set/gamerule/set zh_tw/time set night/set en_us/missing/reload/set xx_yy` 输出文本完全相同 |
+| 第三方模组 API 二进制兼容 | ✅ 已实现 | `ServerLangApi`、`TranslationProvider` 签名未改；仅 `ServerLang` 内部由 `implements ModInitializer` 改为静态 `init()`（模组内部类，非公开接口） |
+| 1.20.2+ / NeoForge | ⛔ 未实现 | 未立项；需要新的一套构建与映射 |
+
+### 8. 玩家侧隔离链路
 
 ```
 玩家客户端 ──[自己执行命令/收广播]──> 客户端语言渲染（不受本模组影响）
@@ -146,6 +170,7 @@ Minecraft 1.20.1 官方语言文件 ──[筛选 commands./command./argument./p
 ### P2 顺手看
 
 - [ ] 装了 ModMenu 的客户端不列出 ServerLang
+- [ ] Forge 客户端误装 `serverlang-forge` 后能正常进游戏（Forge 没有 `environment` 元数据字段，靠 `Env.SERVER` 运行时判断跳过），控制台输出不受影响
 - [ ] 玩家断线重连后界面正常，无残留提示
 - [ ] 服务端把语言来回切几次（`zh_cn` ↔ `en_us`），客户端表现始终一致
 
@@ -157,6 +182,8 @@ Minecraft 1.20.1 官方语言文件 ──[筛选 commands./command./argument./p
 |---|---|---|---|
 | 2026-12-11 | Fabric Loader 0.15.11 + MC 1.20.1 + fabric-api 0.92.2，JDK 17，Linux 无头；无客户端 | 控制台侧全项通过，发现 3 个问题（1 个已修） | 见下方「本轮实跑发现」；全程无玩家连接 |
 | 2026-12-12 | 同上 + 自建 API 测试模组 `serverlang-api-test` | API 链路全通；回退到英文、provider 优先级、坏文件降噪、`missing` 双计数均按预期 | 死亡消息与进出服文案只做了静态核对（键在、占位符对），没有真人客户端触发 |
+| 2026-12-13 | Fabric Loader 0.15.11 + MC 1.20.1 + Architectury API 9.2.14 + fabric-api 0.92.2，JDK 17，Linux 无头 | 跨平台改建后 Fabric 端 9 条命令全通过，mixin 生效 | 首启需下载 loader 与 MC 服务端，约 2 分钟 |
+| 2026-12-13 | Forge 1.20.1-47.4.29 + Architectury API 9.2.14，JDK 17，Linux 无头 | Forge 端同一串命令输出与 Fabric 逐行一致 | 首次启动曾因首启工件（`ImmediateWindowHandler` 阶段 coremod 报错）崩一次，二次启动即正常；无模组/仅 Architectury/两者齐装三种组合均已对照 |
 
 ### 本轮实跑发现（2026-12-11）
 

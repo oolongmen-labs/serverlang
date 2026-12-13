@@ -1,44 +1,86 @@
 plugins {
-    id 'fabric-loom' version '1.6-SNAPSHOT'
+    id 'architectury-plugin' version "${architectury_plugin_version}"
+    id 'dev.architectury.loom' version "${architectury_loom_version}" apply false
 }
 
-version = "${project.mod_version}+mc${project.minecraft_version}"
-group = project.maven_group
-
-base {
-    archivesName = project.archives_base_name
+architectury {
+    minecraft = project.minecraft_version
 }
 
-repositories {
-    mavenCentral()
-}
+allprojects {
+    apply plugin: 'java'
+    apply plugin: 'architectury-plugin'
 
-dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-}
+    group = project.maven_group
+    version = "${project.mod_version}+mc${project.minecraft_version}"
 
-processResources {
-    inputs.property "version", project.version
-    filesMatching("fabric.mod.json") {
-        expand "version": project.version
+    repositories {
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        maven { name = 'Architectury'; url = 'https://maven.architectury.dev/' }
+        maven { name = 'Forge'; url = 'https://maven.minecraftforge.net/' }
+        mavenCentral()
+    }
+
+    java {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        it.options.encoding = 'UTF-8'
+        it.options.release = 17
     }
 }
 
-tasks.withType(JavaCompile).configureEach {
-    it.options.encoding = "UTF-8"
-    it.options.release = 17
-}
+// The root project only hosts the shared sources; it never compiles or ships a jar itself.
+rootProject.sourceSets.main.java.srcDirs = []
+rootProject.sourceSets.main.resources.srcDirs = []
 
-java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
-}
+subprojects {
+    // Architectury Loom needs to know which loader it runs on; it reads 'loom.platform'.
+    if (project.name == 'forge') {
+        project.ext.set('loom.platform', 'forge')
+    }
 
-jar {
-    from("LICENSE") {
-        rename { "${it}_${project.base.archivesName.get()}" }
+    apply plugin: 'dev.architectury.loom'
+
+    base { archivesName = "${project.archives_base_name}-${project.name}" }
+
+    // One copy of the code, compiled independently by every platform subproject.
+    sourceSets {
+        main {
+            java.srcDirs = [rootProject.file('src/main/java'), file('src/main/java')]
+            resources.srcDirs = [rootProject.file('src/main/resources'), file('src/main/resources')]
+        }
+    }
+
+    loom {
+        silentMojangMappingsLicense()
+        mixin {
+            defaultRefmapName = 'serverlang-refmap.json'
+        }
+    }
+
+    dependencies {
+        minecraft "com.mojang:minecraft:${project.minecraft_version}"
+        mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    }
+
+    processResources {
+        inputs.property 'version', project.version
+        filesMatching('fabric.mod.json') { expand 'version': project.version }
+        filesMatching('META-INF/mods.toml') { expand 'version': project.version }
+    }
+
+    jar {
+        from(rootProject.file('LICENSE')) {
+            rename { "${it}_${project.base.archivesName.get()}" }
+        }
+        if (project.name == 'forge') {
+            // Forge only picks up mixin configs that are listed in the jar manifest.
+            manifest {
+                attributes(['MixinConfigs': 'serverlang.mixins.json'])
+            }
+        }
     }
 }

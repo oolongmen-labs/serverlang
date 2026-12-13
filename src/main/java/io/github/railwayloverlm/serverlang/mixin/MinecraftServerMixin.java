@@ -27,6 +27,9 @@ public abstract class MinecraftServerMixin {
 
     @Inject(method = "sendMessage(Lnet/minecraft/text/Text;)V", at = @At("HEAD"), cancellable = true)
     private void serverlang$localizeConsoleOutput(Text message, CallbackInfo ci) {
+        if (!ServerLang.isActive()) {
+            return;
+        }
         ServerLangConfig config = ServerLang.config();
         if (config == null || !config.translateVanillaCommandFeedback || message == null) {
             return;

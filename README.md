@@ -2,7 +2,7 @@
 
 [中文说明](README.zh-CN.md)
 
-Server-side console localization for Minecraft **1.20.1 (Fabric)**.
+Server-side console localization for Minecraft **1.20.1**, built for **Fabric and Forge from one source tree**.
 
 Tell the server console to speak Chinese — or any other language — with one command. Vanilla command feedback, argument errors and the bundled console messages are printed in the selected language; anything without a translation keeps its original English text. Other mods can plug their own keys in through a small public API.
 
@@ -12,6 +12,7 @@ Tell the server console to speak Chinese — or any other language — with one 
 | --- | --- | --- |
 | [docs/COMMANDS.md](docs/COMMANDS.md) | Every command and subcommand with its exact output, side effects and tab completion | When you need the exact syntax or want to know what a subcommand writes to disk |
 | [docs/STATUS.md](docs/STATUS.md) | Every chain split into artifact → transport → consumer, with a status per link and the list of things only a real client can verify | Before a test session, after changing a feature, or when you need to know how far a chain actually got |
+| [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md) | How one source tree builds both loaders: project layout, the three loader-specific call sites, refmap/`MixinConfigs` requirements, version matrix and the real-run evidence | When touching the build, adding a platform, or wondering why the Forge jar behaves differently |
 
 ## What it does
 
@@ -29,8 +30,8 @@ Tell the server console to speak Chinese — or any other language — with one 
 
 ## Install
 
-1. Minecraft 1.20.1, Fabric Loader 0.15+.
-2. Drop `serverlang-<version>+mc1.20.1.jar` and Fabric API into `mods/`.
+1. Minecraft 1.20.1 with either Fabric Loader 0.15+ or Forge 47.x.
+2. Drop the jar for your loader — `serverlang-fabric-<version>+mc1.20.1.jar` or `serverlang-forge-<version>+mc1.20.1.jar` — into `mods/`, together with **Architectury API 9.2.14** for the same loader (Fabric builds also need Fabric API, since Architectury API depends on it).
 3. Start the server. The console switches to Chinese on first launch (`config/serverlang.json` → `"language": "zh_cn"`).
 
 ## Commands
@@ -91,18 +92,23 @@ Mods that print through their own logger can still opt in by calling `ServerLang
 
 | Minecraft | Status |
 | --- | --- |
-| 1.20.1 | Primary target, built by CI on every push |
+| 1.20.1 | Primary target; one source tree builds both the Fabric and the Forge jar, both run-tested |
 | 1.20.2 – 1.20.6 | Same source tree expected to compile, needs a rebuild against the matching mappings |
 | 1.21+ | Not supported; the text component API was refactored, a separate branch is needed |
 
-The mod is server-only (`environment: "server"`), so it never loads on a client.
+The mod is server-only: `fabric.mod.json` declares `environment: "server"`, and `ServerLang.init()` additionally checks `Platform.getEnvironment() == Env.SERVER`, so a client that somehow loads the jar still gets an untouched console.
 
 ## Build
 
 ```bash
-./gradlew build
-# output: build/libs/serverlang-<version>+mc1.20.1.jar
+./gradlew build              # both loaders
+./gradlew :fabric:build      # Fabric only
+./gradlew :forge:build       # Forge only
+# output: fabric/build/libs/serverlang-fabric-<version>+mc1.20.1.jar
+#         forge/build/libs/serverlang-forge-<version>+mc1.20.1.jar
 ```
+
+Shared code lives in `src/main/java` and is compiled by both subprojects; each platform only adds its entry class and mod metadata. See [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md).
 
 Requires JDK 17. GitHub Actions builds every push ([build.yml](.github/workflows/build.yml)).
 
@@ -113,6 +119,10 @@ Code is MIT licensed. The bundled language files derive from Minecraft's officia
 ## Changelog
 
 ### Unreleased
+
+- **Cross-platform build.** The project is now an Architectury multi-project build: one source tree under `src/main/java`, compiled by `:fabric` and `:forge`, producing `serverlang-fabric-*.jar` and `serverlang-forge-*.jar`. Fabric 1.20.1 (Loader 0.15.11) and Forge 1.20.1 (47.4.29) were both run for real with Architectury API 9.2.14 and produced identical console output.
+- The three loader-specific call sites were replaced (`CommandRegistrationEvent`, `Platform#getConfigFolder`/`getGameFolder`, two thin entry classes). `ServerLangApi` is unchanged, so mods already compiling against it keep working.
+- Forge needed a fixed refmap name plus the `MixinConfigs` manifest attribute; without either the console mixin silently misses its target. Documented in [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md).
 
 - Command reference moved out of the README into [`docs/COMMANDS.md`](docs/COMMANDS.md): every subcommand, its exact console output, side effects and tab completion, in English and Chinese.
 
@@ -129,12 +139,4 @@ Code is MIT licensed. The bundled language files derive from Minecraft's officia
 - Added `docs/STATUS.md`: per-chain status (artifact → transport → consumer) with evidence for each link, the client-only test checklist in P0/P1/P2, and an empty test record table.
 - README gained a documentation index table; every future feature change has to update both the changelog and the status columns in `docs/STATUS.md`.
 
-### 0.1.0 — first release
-
-- Console rewrite mixin on `MinecraftServer#sendMessage(Text)`, keeping the vanilla logger and log layout.
-- Layered language store: API registrations, external `config/serverlang/lang/*.json`, bundled resources, fallback language.
-- `/serverlang` with `status`, `list`, `set`, `reload`, `missing`.
-- JSON config with language, fallback, switch and missing-key logging options.
-- Bundled `en_us`, `zh_cn`, `zh_tw`: 573 vanilla command keys each (`commands.*`, `argument.*`, `parsing.*`, `chat.type.*`) plus the mod's own command messages.
-- Public API: `ServerLangApi.register`, `registerAll`, `registerProvider`, `translate`, `resolve`, `send`, `languages`.
-- GitHub Actions build workflow.
+Earlier entries are archived in [docs/CHANGELOG_ARCHIVE.md](docs/CHANGELOG_ARCHIVE.md).
