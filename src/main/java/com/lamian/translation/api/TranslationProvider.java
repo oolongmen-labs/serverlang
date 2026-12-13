@@ -1,4 +1,4 @@
-package io.github.railwayloverlm.serverlang.api;
+package com.lamian.translation.api;
 
 /**
  * Dynamic translation hook for mods that build their text at runtime.

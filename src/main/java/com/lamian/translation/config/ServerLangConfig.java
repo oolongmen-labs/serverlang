@@ -1,8 +1,8 @@
-package io.github.railwayloverlm.serverlang.config;
+package com.lamian.translation.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import io.github.railwayloverlm.serverlang.ServerLang;
+import com.lamian.translation.ServerLang;
 import dev.architectury.platform.Platform;
 
 import java.io.IOException;

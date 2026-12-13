@@ -1,9 +1,9 @@
-package io.github.railwayloverlm.serverlang.lang;
+package com.lamian.translation.lang;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
-import io.github.railwayloverlm.serverlang.ServerLang;
-import io.github.railwayloverlm.serverlang.api.TranslationProvider;
+import com.lamian.translation.ServerLang;
+import com.lamian.translation.api.TranslationProvider;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;

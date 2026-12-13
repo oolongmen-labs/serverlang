@@ -36,7 +36,9 @@ build.gradle              根脚本：共享源目录、映射、refmap、清单
 | `CommandRegistrationCallback.EVENT.register(...)` | `CommandRegistrationEvent.EVENT.register(...)`（Architectury） | 两者签名同形：`(dispatcher, buildContext, registrationEnvironment)` |
 | `FabricLoader.getInstance().getConfigDir()` / `getGameDir()` | `Platform.getConfigFolder()` / `Platform.getGameFolder()` | 配置目录两端语义一致 |
 
-除此之外 `ServerLangApi`、`LanguageStore`、`MessageResolver`、`ServerLangCommand` 一行没改——**给其它模组的 API 保持二进制兼容**。
+除此之外 `ServerLangApi`、`LanguageStore`、`MessageResolver`、`ServerLangCommand` 的签名一行没改——跨平台改建本身是**二进制兼容**的。
+
+> 2026-12-13 追加：包名已从 `io.github.railwayloverlm.serverlang` 迁到 `com.lamian.translation`（避免与他人重名）。这次是**源码级与二进制级都会断**的改动，已对接的模组需要把 `import` 换掉并重新编译；模组 id `serverlang`、配置路径 `config/serverlang.json`、语言资源路径 `assets/serverlang/lang/` 均未变。
 
 ## 两个必须踩过的坑
 
@@ -97,6 +99,7 @@ ServerLang is now an Architectury multi-project build: one source tree under `sr
 
 - Only three loader-specific call sites existed; they were replaced by `CommandRegistrationEvent`, `Platform#getConfigFolder`/`getGameFolder`, and two thin entry classes (`ServerLangFabric`, `ServerLangForge`). The public API for other mods is unchanged.
 - Shared sources are wired into both subprojects via `srcDirs` instead of a `common` project plus shadow, which removes the shadow plugin and the jar-in-jar layer for a mod this small.
+- The Java package is `com.lamian.translation`; the mod id, config path and asset path are still `serverlang`.
 - Two requirements are easy to miss on Forge: a fixed refmap name declared in `serverlang.mixins.json`, and the `MixinConfigs` jar manifest attribute. Without them the mixin silently misses its target on Forge.
 - Both sides were run for real on 2026-12-13 (Fabric Loader 0.15.11 / Forge 47.4.29, both with Architectury API 9.2.14) and produced identical console output for `status`, `list`, `set`, `reload`, `missing`, `time set` and `gamerule`.
 - Yarn mappings are used on both platforms; Forge SRG names are resolved through the generated refmap. This is supported by Architectury Loom but is not the community default (most projects use official Mojang mappings).

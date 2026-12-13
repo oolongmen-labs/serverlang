@@ -118,7 +118,7 @@ src/main/java（唯一一份源码）
 
 | 环节 | 状态 | 说明 / 证据 |
 |---|---|---|
-| 共享源码被两端各自编译 | ✅ 已实现 | `build.gradle` 用 `srcDirs = [rootProject.src/main/java, <platform>/src/main/java]`；两端 `./gradlew build` 均成功，产物各含完整 `io/github/railwayloverlm/serverlang/**` |
+| 共享源码被两端各自编译 | ✅ 已实现 | `build.gradle` 用 `srcDirs = [rootProject.src/main/java, <platform>/src/main/java]`；两端 `./gradlew build` 均成功，产物各含完整 `com/lamian/translation/**` |
 | 根工程不再重复编译共享源码 | ✅ 已实现 | `rootProject.sourceSets.main.{java,resources}.srcDirs = []`，否则根工程会报缺 Minecraft 依赖 |
 | 入口拆分（`ServerLangFabric` / `ServerLangForge`） | ✅ 已实现 | 实跑：Fabric 日志 `ServerLang loaded 3 language(s)`；Forge 日志同句（`modloading-worker-0` 线程） |
 | 命令注册改为 `CommandRegistrationEvent` | ✅ 已实现 | 实跑两端 `/serverlang status|list|set|reload|missing` 全部响应 |
@@ -129,7 +129,8 @@ src/main/java（唯一一份源码）
 | Fabric 侧 mixin 仍自动带 refmap | ✅ 已实现 | Fabric jar 的 `serverlang.mixins.json` 含 `"refmap": "serverlang-refmap.json"` 且文件存在 |
 | `serverlang.mixins.json` 声明 `minVersion` | ✅ 已实现 | 加入 `"minVersion": "0.8"` 后 Forge 启动不再打 `does not specify "minVersion"` 的 ERROR |
 | 两端命令输出逐行一致 | ✅ 已实现 | 同一串 9 条命令，两端 `status/list/time set/gamerule/set zh_tw/time set night/set en_us/missing/reload/set xx_yy` 输出文本完全相同 |
-| 第三方模组 API 二进制兼容 | ✅ 已实现 | `ServerLangApi`、`TranslationProvider` 签名未改；仅 `ServerLang` 内部由 `implements ModInitializer` 改为静态 `init()`（模组内部类，非公开接口） |
+| 第三方模组 API 二进制兼容（跨平台改建本身） | ✅ 已实现 | `ServerLangApi`、`TranslationProvider` 签名未改；仅 `ServerLang` 内部由 `implements ModInitializer` 改为静态 `init()`（模组内部类，非公开接口） |
+| 包名迁移后两端仍可用 | ✅ 已实现 | 包名 `io.github.railwayloverlm.serverlang` → `com.lamian.translation`；两端重新构建并实跑，`status`/`time set`/`gamerule`/`set zh_tw` 输出正常，refmap 指向 `com/lamian/translation/mixin/MinecraftServerMixin`。**注意：这对已对接模组是破坏性改动**，需改 `import` 后重新编译 |
 | 1.20.2+ / NeoForge | ⛔ 未实现 | 未立项；需要新的一套构建与映射 |
 
 ### 8. 玩家侧隔离链路
@@ -184,6 +185,7 @@ src/main/java（唯一一份源码）
 | 2026-12-12 | 同上 + 自建 API 测试模组 `serverlang-api-test` | API 链路全通；回退到英文、provider 优先级、坏文件降噪、`missing` 双计数均按预期 | 死亡消息与进出服文案只做了静态核对（键在、占位符对），没有真人客户端触发 |
 | 2026-12-13 | Fabric Loader 0.15.11 + MC 1.20.1 + Architectury API 9.2.14 + fabric-api 0.92.2，JDK 17，Linux 无头 | 跨平台改建后 Fabric 端 9 条命令全通过，mixin 生效 | 首启需下载 loader 与 MC 服务端，约 2 分钟 |
 | 2026-12-13 | Forge 1.20.1-47.4.29 + Architectury API 9.2.14，JDK 17，Linux 无头 | Forge 端同一串命令输出与 Fabric 逐行一致 | 首次启动曾因首启工件（`ImmediateWindowHandler` 阶段 coremod 报错）崩一次，二次启动即正常；无模组/仅 Architectury/两者齐装三种组合均已对照 |
+| 2026-12-13 | 包名迁移后复测：Fabric Loader 0.15.11 / Forge 47.4.29，各装 Architectury API 9.2.14 | 两端均正常，mixin 仍命中，输出与迁移前一致 | 迁移只动 Java 包名，模组 id、配置路径、语言资源路径未变 |
 
 ### 本轮实跑发现（2026-12-11）
 

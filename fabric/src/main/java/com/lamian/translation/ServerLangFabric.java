@@ -1,4 +1,4 @@
-package io.github.railwayloverlm.serverlang;
+package com.lamian.translation;
 
 import net.fabricmc.api.ModInitializer;
 

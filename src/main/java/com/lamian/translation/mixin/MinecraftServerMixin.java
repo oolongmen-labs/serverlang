@@ -1,8 +1,8 @@
-package io.github.railwayloverlm.serverlang.mixin;
+package com.lamian.translation.mixin;
 
-import io.github.railwayloverlm.serverlang.ServerLang;
-import io.github.railwayloverlm.serverlang.config.ServerLangConfig;
-import io.github.railwayloverlm.serverlang.lang.MessageResolver;
+import com.lamian.translation.ServerLang;
+import com.lamian.translation.config.ServerLangConfig;
+import com.lamian.translation.lang.MessageResolver;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.text.Text;
 import org.slf4j.Logger;

@@ -1,12 +1,12 @@
-package io.github.railwayloverlm.serverlang.command;
+package com.lamian.translation.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import io.github.railwayloverlm.serverlang.ServerLang;
-import io.github.railwayloverlm.serverlang.lang.LanguageStore;
+import com.lamian.translation.ServerLang;
+import com.lamian.translation.lang.LanguageStore;
 import net.minecraft.command.CommandSource;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;

@@ -1,8 +1,8 @@
-package io.github.railwayloverlm.serverlang.api;
+package com.lamian.translation.api;
 
-import io.github.railwayloverlm.serverlang.ServerLang;
-import io.github.railwayloverlm.serverlang.lang.LanguageStore;
-import io.github.railwayloverlm.serverlang.lang.MessageResolver;
+import com.lamian.translation.ServerLang;
+import com.lamian.translation.lang.LanguageStore;
+import com.lamian.translation.lang.MessageResolver;
 import net.minecraft.server.command.CommandOutput;
 import net.minecraft.text.Text;
 

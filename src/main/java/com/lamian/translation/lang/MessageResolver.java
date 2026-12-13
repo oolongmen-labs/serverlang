@@ -1,6 +1,6 @@
-package io.github.railwayloverlm.serverlang.lang;
+package com.lamian.translation.lang;
 
-import io.github.railwayloverlm.serverlang.ServerLang;
+import com.lamian.translation.ServerLang;
 import net.minecraft.text.LiteralTextContent;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;

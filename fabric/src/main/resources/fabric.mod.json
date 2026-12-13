@@ -17,7 +17,7 @@
   "environment": "server",
   "entrypoints": {
     "main": [
-      "io.github.railwayloverlm.serverlang.ServerLangFabric"
+      "com.lamian.translation.ServerLangFabric"
     ]
   },
   "mixins": [

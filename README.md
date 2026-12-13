@@ -66,13 +66,15 @@ Placeholders follow Minecraft's own rules: `%s`, `%1$s`, `%2$s` and `%%`. A key 
 ## API for other mods
 
 ```java
-import io.github.railwayloverlm.serverlang.api.ServerLangApi;
+import com.lamian.translation.api.ServerLangApi;
 
 public void onInitialize() {
     ServerLangApi.register("mymod.command.done", "en_us", "Done: %s");
     ServerLangApi.register("mymod.command.done", "zh_cn", "完成：%s");
 }
 ```
+
+> Package note: the API lives in `com.lamian.translation.api` (renamed from `io.github.railwayloverlm.serverlang.api`). Mods that already integrated need to update their imports and recompile; the mod id, config path and language asset path are unchanged.
 
 After that, any `Text.translatable("mymod.command.done", value)` that reaches the server console is printed in the console language — no call site has to change. Messages without a registered translation keep their original text, so a partial translation never breaks anything.
 
@@ -120,6 +122,7 @@ Code is MIT licensed. The bundled language files derive from Minecraft's officia
 
 ### Unreleased
 
+- **Package renamed** to `com.lamian.translation` (`io.github.railwayloverlm.serverlang` before) to avoid collisions. Breaking for source and binary: integrated mods must update imports and recompile. Mod id, `config/serverlang.json` and `assets/serverlang/lang/` are unchanged. Both jars were rebuilt and re-run on Fabric 1.20.1 and Forge 47.4.29 with identical console output.
 - **Cross-platform build.** The project is now an Architectury multi-project build: one source tree under `src/main/java`, compiled by `:fabric` and `:forge`, producing `serverlang-fabric-*.jar` and `serverlang-forge-*.jar`. Fabric 1.20.1 (Loader 0.15.11) and Forge 1.20.1 (47.4.29) were both run for real with Architectury API 9.2.14 and produced identical console output.
 - The three loader-specific call sites were replaced (`CommandRegistrationEvent`, `Platform#getConfigFolder`/`getGameFolder`, two thin entry classes). `ServerLangApi` is unchanged, so mods already compiling against it keep working.
 - Forge needed a fixed refmap name plus the `MixinConfigs` manifest attribute; without either the console mixin silently misses its target. Documented in [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md).

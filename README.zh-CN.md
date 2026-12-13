@@ -66,13 +66,15 @@
 ## 给其它模组的接口
 
 ```java
-import io.github.railwayloverlm.serverlang.api.ServerLangApi;
+import com.lamian.translation.api.ServerLangApi;
 
 public void onInitialize() {
     ServerLangApi.register("mymod.command.done", "en_us", "Done: %s");
     ServerLangApi.register("mymod.command.done", "zh_cn", "完成：%s");
 }
 ```
+
+> 包名提示：接口位于 `com.lamian.translation.api`（原 `io.github.railwayloverlm.serverlang.api`）。已对接的模组需要改 `import` 并重新编译；模组 id、配置路径、语言资源路径都没有变。
 
 之后任何走到服务端控制台的 `Text.translatable("mymod.command.done", 参数)` 都会按当前语言打印，调用处一行都不用改。没注册翻译的消息保持原文，所以翻译不全也不会影响功能。
 
