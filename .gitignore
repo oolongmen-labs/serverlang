@@ -1,6 +1,5 @@
 # Gradle / build output
 .gradle/
-build/
 out/
 run/
 
