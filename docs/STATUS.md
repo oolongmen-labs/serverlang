@@ -16,7 +16,7 @@
 
 > 约定：每次功能改动，除了 README 的变更记录，这里的状态列也要跟着改；新增链路补一张表，测完把 🟡 改 ✅ 并在「说明 / 证据」里写清实测环境。
 >
-> **当前事实**：2026-12-11 与 2026-12-12 各做过一次专用服务端实跑（Fabric Loader 0.15.11 + Minecraft 1.20.1 + fabric-api 0.92.2，JDK 17，Linux 无头），控制台侧与 API 侧的环节已按实跑输出核对；**仍无任何玩家客户端联调记录**，所以玩家侧一律 🟡。
+> **当前事实**：2026-12-11 与 2026-12-12 各做过一次专用服务端实跑（Fabric Loader 0.15.11 + Minecraft 1.20.1 + fabric-api 0.92.2，JDK 17，Linux 无头），控制台侧与 API 侧的环节已按实跑输出核对；2026-12-26 又跑了 Minecraft 26.4.1 的 Fabric 服务端（Loader 0.20.1 + fabric-api 0.170.1+26.4.1 + architectury-fabric 23.3.6，JDK 25）。**仍无任何玩家客户端联调记录**，所以玩家侧一律 🟡。
 
 ---
 
@@ -102,7 +102,7 @@ Minecraft 1.20.1 官方语言文件 ──[筛选 commands./command./argument./p
 |---|---|---|
 | Gradle 8.7 + Architectury Loom 1.3 + Architectury Plugin 3.4 + Yarn 1.20.1+build.10 组合可用 | ✅ 已实现 | `./gradlew :fabric:build :forge:build` 成功，两端各出 jar；构建日志 `Architect Plugin: 3.4.138 / Architectury Loom: 1.4.383` |
 | 本地构建不再卡死 | ✅ 已实现 | 已从 `build.gradle` 去掉 `withSourcesJar()`（卡在 `SourceRemapper.createMercuryWithClassPath`）；本地 `./gradlew build` 41 秒完成，连续三次构建均成功 |
-| CI 构建（`./gradlew build` + 上传产物） | ✅ 已实现 | GitHub Actions `build` 工作流在 main 上 passing |
+| CI 构建（`./gradlew build` + 上传产物） | ✅ 已实现 | GitHub Actions `build` 工作流在 main 上 passing；2026-12-26 起拆成 `build-1-20-1`（JDK 17）与 `build-26-4`（JDK 25）两个 job，见 §10 |
 | 产物命名 | ✅ 已实现 | 改建后为两个产物：`fabric/build/libs/serverlang-fabric-0.1.0+mc1.20.1.jar`、`forge/build/libs/serverlang-forge-0.1.0+mc1.20.1.jar` |
 | 版本约束（`>=1.20 <1.20.2`） | ✅ 已实现 | `fabric.mod.json` 静态声明 |
 | 1.20.2 – 1.20.6 兼容 | ⛔ 未实现 | 该版本段 Forge 分裂为 NeoForge，已定为以后单独做；`fabric.mod.json` 的 `minecraft: >=1.20 <1.20.2` 会让不支持的版本在加载期明确拒绝，属预期内的优雅失败 |
@@ -171,6 +171,37 @@ src/main/java（唯一一份源码）
 
 ---
 
+### 10. Minecraft 26.4.x Fabric 链路（新增，独立子构建）
+
+```
+src/main/java（版本无关：配置 / 语言表 / 自检）
+   + fabric264/src/main/java（26.4 专用：入口 / 命令 / 渲染 / Mixin / API）  ── 无 mappings（游戏已去混淆）
+        └─ fabric264/gradlew build（Gradle 9.9.4 + Fabric Loom 1.20.2 + JDK 25）
+             └─ fabric264/build/libs/serverlang-fabric26_4_1-0.1.0+mc26.4.1.jar ──> Fabric Loader 0.20.1 / MC 26.4.1
+```
+
+| 环节 | 状态 | 说明 / 证据 |
+|---|---|---|
+| 26.4 生态事实核对 | ✅ 已实现 | `meta.fabricmc.net` 有 `26.4`/`26.4.1`；yarn、quilt-mappings 都停在 1.21.11，`intermediary` 对 26.4.1 返回 `0.0.0`（无混淆）；Mojang 版本 JSON 无 `client_mappings`/`server_mappings`，`javaVersion=25`；官方模板 `FabricMC/fabric-example-mod` 分支 `26.4` 的 `build.gradle` 也没有 mappings 行 |
+| 构建可用 | ✅ 已实现 | `cd fabric264 && ./gradlew build` 成功（Gradle 9.9.4 / Fabric Loom 1.20.2 / JDK 25.0.5.1）。日志：`BUILD SUCCESSFUL`，产物 182 KB |
+| 为什么是独立构建而不是 `:fabric264` 子项目 | ✅ 已实现 | 26.4 需要 Fabric Loom 1.20（要求 Gradle ≥9.9 且构建 JVM 为 Java 25），1.20.1 需要 Architectury Loom 1.3（Gradle 8.7 + JDK 17）。同一 Gradle 构建里换版本会让 Loom 报 `Mod was built with a newer version of Loom` 或使插件静默不生效，因此 `fabric264/` 自带 wrapper，根工程提供 `./gradlew build264` 作为统一入口 |
+| `fabric264/build.gradle` 的依赖写法 | ✅ 已实现 | Loom 1.20 取消了 `modImplementation`/`modApi` 配置，改为普通 `implementation`（自动 remap）；沿用旧写法会报 `Could not find method modImplementation()` |
+| 构建脚本与 1.20.1 共用源码目录 | ✅ 已实现 | `sourceSets.main.java.srcDirs = [../src/main/java, ./src/main/java]`，resources 同理；`processResources` 排除 1.20.1 的 `serverlang.mixins.json` |
+| jar 内容完整 | ✅ 已实现 | `unzip -l`：`com/lamian/serverlang/**` 全部类 + `serverlang-264.mixins.json` + `assets/serverlang/lang/{index,en_us,zh_cn,zh_tw}.json` + `fabric.mod.json`（`environment: server`、`minecraft: ~26.4`、`java: >=25`）+ LICENSE |
+| 服务端真机加载 | ✅ 已实现 | Fabric 26.4.1 服务端（Loader 0.20.1，JDK 25，Linux 无头）+ fabric-api 0.170.1+26.4.1 + architectury-fabric 23.3.6：启动日志 `ServerLang loaded 3 language(s): [en_us, zh_cn, zh_tw]`、`console language = zh_cn (fallback = en_us, 3 available)`，无 mixin 报错 |
+| Mixin 命中（`sendSystemMessage(Component)` HEAD） | ✅ 已实现 | 实跑 `list` → `当前共有0名玩家在线（最大玩家数为20）：`（原生为英文），证明改写生效 |
+| `/serverlang` 五个子命令 | ✅ 已实现 | 实跑：`status` → `控制台语言：zh_cn（已加载 716 条）。回退语言：en_us。共 3 种语言可用。`；`set zh_cn`/`set zh_tw` 成功写回；`list` → `可用语言：en_us, zh_cn, zh_tw`；`missing` → `有 1 个键没有翻译，前几个：commands.time.set.time_marker`；`reload` → `语言文件已重载，共 3 种语言可用。` |
+| 26.4 权限谓词改造 | ✅ 已实现 | 26.4 删掉 `hasPermissionLevel`，且 fabric-command-api-v2 拒绝裸 lambda（`Unsupported predicate`）。改为 `Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)`，服务端注册通过 |
+| 26.4 参数类型改造 | ✅ 已实现 | `StringArgumentType.word()` 不是 `SerializableArgument`，注册即崩（`Invalid argument type: string()`）。改用原版 `StringArgument.word()` / `StringArgument.getString(...)` |
+| 26.4 补全改造 | 🟡 待实机 | `SharedSuggestionProvider` 已在 26.4 删除，且 `.suggests(...)` 只接受 Fabric 认得的包装（`Invalid suggestion type`）。现用 `SuggestionProviders.serverOnly(...)` + `SuggestionContext.suggest(...)`；服务端注册已通过，**补全列表本身只有玩家客户端按 Tab 才能看到** |
+| 缺失键的原版兜底 | ✅ 已实现 | 26.4 新增了 1.20.1 词典里没有的键（如 `commands.time.set.time_marker`）。缺失时先查 `Language.getInstance()`，再退回键名：实跑 `time set day` → `Set minecraft:overworld to time marker minecraft:day`（修复前为裸 key），`missing` 仍计入统计 |
+| 26.4 渲染路径改造 | ✅ 已实现 | `Text`→`Component`、`getContent`→`getContents`、`contents.visit(...)` 在 26.4 改名 `visitUnbounded(...)`；编译与实跑均通过（`list`、`time set`、`set zh_tw` 三条命令含可翻译+占位符+字面三种内容） |
+| `ServerLangApi` 在 26.4 的类型替换 | 🟠 部分 | 26.4 用 `CommandSource` + `sendSystemMessage`（1.20.1 是 `CommandOutput` + `sendMessage`），`API_VERSION` 仍是 `"0.2"` 但签名类型随版本不同。已对接 1.20.1 的模组不能用同一份源码同时编两个版本；26.4 侧暂无第三方模组实测 |
+| CI 构建 26.4 | 🟡 待实机 | `.github/workflows/build.yml` 拆成 `build-1-20-1`（JDK 17）与 `build-26-4`（JDK 25，`working-directory: fabric264`）两个 job；本地两条线均已构建成功，**工作流本身尚未在 Actions 上跑过** |
+| 26.4.1 以外的小版本（26.4.x） | 🟠 部分 | `fabric.mod.json` 声明 `minecraft: ~26.4`，理论上覆盖 26.4.x；只实跑过 26.4.1 |
+
+---
+
 ## 二、实机测试清单
 
 > 只列**客户端才能验证**的项。服务端能验的（启动日志、控制台输出、命令返回值、配置文件读写、jar 内容）不在这里重复，已在上面的状态表里给了实跑证据。
@@ -197,6 +228,7 @@ src/main/java（唯一一份源码）
 - [ ] Forge 客户端误装 `serverlang-forge` 后能正常进游戏（Forge 没有 `environment` 元数据字段，靠 `Env.SERVER` 运行时判断跳过），控制台输出不受影响
 - [ ] 玩家断线重连后界面正常，无残留提示
 - [ ] 服务端把语言来回切几次（`zh_cn` ↔ `en_us`），客户端表现始终一致
+- [ ] 26.4.1 客户端进服后，OP 按 Tab 应看到 `status/list/missing/reload/set` 与语言代码补全（状态表 §10「26.4 补全改造」那条只能这样验）
 
 ---
 
@@ -213,6 +245,7 @@ src/main/java（唯一一份源码）
 | 2026-12-26 | Fabric Loader 0.15.11 + MC 1.20.1 + fabric-api 0.92.2 + Architectury API 9.1.12，JDK 17，Linux 无头；无客户端 | A 组（无调试开关）Windows 自检完全静默，`status`/`list` 输出与改前一致 | 证明非 Windows 分支不产生任何额外输出 |
 | 2026-12-26 | 同上，`-Dserverlang.debug.forceWindows=true -Dserverlang.debug.codepage=936 -Dserverlang.debug.stdoutEncoding=UTF-8` | B 组：INFO 一行列出代码页 936 与 JVM UTF-8，随后 WARN 一行给出 `chcp 65001` / `-Dstdout.encoding=GBK` 两种改法 | 复现了「简体中文 Windows + JDK 18+」这一最常见乱码组合；输出原文见 `docs/WINDOWS.md` |
 | 2026-12-26 | 同上，`-Dserverlang.debug.codepage=65001 -Dserverlang.debug.stdoutEncoding=UTF-8` | C 组：只有 INFO，无 WARN | 匹配时不误报 |
+| 2026-12-26 | Fabric Loader 0.20.1 + MC 26.4.1 + fabric-api 0.170.1+26.4.1 + architectury-fabric 23.3.6，JDK 25，Linux 无头；无客户端 | 26.4 侧 `status`/`list`/`set zh_cn`/`set zh_tw`/`missing`/`reload` 全部响应，中文输出正常，缺失键回退英文原句 | 注册期先后踩到 3 个 26.4 破坏性改动（权限谓词、`StringArgument`、建议包装），修完才起得来；日志 `mctest-logs/264-server-20261226.log` |
 
 ### 本轮实跑发现（2026-12-11）
 

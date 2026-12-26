@@ -2,7 +2,7 @@
 
 [中文说明](README.zh-CN.md)
 
-Server-side console localization for Minecraft **1.20.1**, built for **Fabric and Forge from one source tree**.
+Server-side console localization for Minecraft **1.20.1** (Fabric + Forge from one source tree) and **26.4.x** (Fabric).
 
 Tell the server console to speak Chinese — or any other language — with one command. Vanilla command feedback, argument errors and the bundled console messages are printed in the selected language; anything without a translation keeps its original English text. Other mods can plug their own keys in through a small public API.
 
@@ -12,7 +12,7 @@ Tell the server console to speak Chinese — or any other language — with one 
 | --- | --- | --- |
 | [docs/COMMANDS.md](docs/COMMANDS.md) | Every command and subcommand with its exact output, side effects and tab completion | When you need the exact syntax or want to know what a subcommand writes to disk |
 | [docs/STATUS.md](docs/STATUS.md) | Every chain split into artifact → transport → consumer, with a status per link and the list of things only a real client can verify | Before a test session, after changing a feature, or when you need to know how far a chain actually got |
-| [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md) | How one source tree builds both loaders: project layout, the three loader-specific call sites, refmap/`MixinConfigs` requirements, version matrix and the real-run evidence | When touching the build, adding a platform, or wondering why the Forge jar behaves differently |
+| [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md) | How one source tree builds both loaders: project layout, the three loader-specific call sites, refmap/`MixinConfigs` requirements, the 26.4 nested build, version matrix and the real-run evidence | When touching the build, adding a platform, or wondering why the Forge jar or the 26.4 jar behaves differently |
 | [docs/WINDOWS.md](docs/WINDOWS.md) | Chinese on the Windows console: telling boxes/`???` (font) from mojibake (code page vs JVM encoding), the `start.bat` recipes per JDK, and what the startup self-check reports | When Chinese text on a Windows server console looks wrong, or when writing a `start.bat` |
 
 ## What it does
@@ -93,29 +93,37 @@ Mods that print through their own logger can still opt in by calling `ServerLang
 
 ## Version support
 
-| Minecraft | Status |
-| --- | --- |
-| 1.20.1 | Primary target; one source tree builds both the Fabric and the Forge jar, both run-tested |
-| 1.20.2 – 1.20.6 | Same source tree expected to compile, needs a rebuild against the matching mappings |
-| 1.21+ | Not supported; the text component API was refactored, a separate branch is needed |
+| Minecraft | Artifact | Status |
+| --- | --- | --- |
+| 1.20.1 | `serverlang-fabric-*.jar` / `serverlang-forge-*.jar` | One source tree builds both loader jars, both run-tested |
+| 26.4.x | `serverlang-fabric26_4_1-*.jar` | Separate Gradle build under `fabric264/` (Minecraft 26.4 ships deobfuscated, so no mappings); run-tested on 26.4.1 with Fabric Loader 0.20.1 |
+| 1.20.2 – 1.21.11 | — | Not supported; Forge split into NeoForge there and 1.21 refactored the text component API, so it needs its own build |
 
 The mod is server-only: `fabric.mod.json` declares `environment: "server"`, and `ServerLang.init()` additionally checks `Platform.getEnvironment() == Env.SERVER`, so a client that somehow loads the jar still gets an untouched console.
 
 ## Build
 
+Two builds exist because the toolchains cannot mix: 1.20.1 needs Architectury Loom 1.3 (Gradle 8.7, JDK 17), 26.4 needs Fabric Loom 1.20.2 (Gradle 9.9+, JDK 25).
+
 ```bash
+# 1.20.1, JDK 17
 ./gradlew build              # both loaders
 ./gradlew :fabric:build      # Fabric only
 ./gradlew :forge:build       # Forge only
 # output: fabric/build/libs/serverlang-fabric-<version>+mc1.20.1.jar
 #         forge/build/libs/serverlang-forge-<version>+mc1.20.1.jar
+
+# 26.4.x Fabric, JDK 25
+./gradlew build264           # forwards to fabric264/
+cd fabric264 && ./gradlew build
+# output: fabric264/build/libs/serverlang-fabric26_4_1-<version>+mc26.4.1.jar
 ```
 
-Shared code lives in `src/main/java` and is compiled by both subprojects; each platform only adds its entry class and mod metadata. See [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md).
+Shared code lives in `src/main/java` (version-independent: config, language store, Windows self-check) and `src/mc1201/java` (the 1.20.1 renderer, command, mixin and API); 26.4 has its own copies of those four files under `fabric264/src/main/java` because the class names differ. See [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md).
 
-Requires JDK 17. GitHub Actions builds every push ([build.yml](.github/workflows/build.yml)).
+Requires JDK 17 for 1.20.1 and JDK 25 for 26.4. GitHub Actions builds both lines on every push ([build.yml](.github/workflows/build.yml) → `build-1-20-1` and `build-26-4`).
 
-**The loader jars are committed**: `fabric/build/libs/serverlang-fabric-*.jar` and `forge/build/libs/serverlang-forge-*.jar` are tracked (only compiler intermediates, loom cache, `*-sources.jar` and `*-dev-shadow.jar` are ignored). Rebuild and commit after code changes so the repo always carries a downloadable jar; the 261 B shell at `build/libs/` is an intermediate and stays out.
+**The loader jars are committed**: `fabric/build/libs/*.jar`, `forge/build/libs/*.jar` and `fabric264/build/libs/*.jar` are tracked (only compiler intermediates, loom cache, `*-sources.jar` and `*-dev-shadow.jar` are ignored). Rebuild and commit after code changes so the repo always carries a downloadable jar; the 261 B shell at `build/libs/` is an intermediate and stays out.
 
 ## Credits and licensing
 
@@ -124,6 +132,12 @@ Code is MIT licensed. The bundled language files derive from Minecraft's officia
 ## Changelog
 
 ### Unreleased
+
+- **Minecraft 26.4.x support, as a nested build.** `fabric264/` is a second Gradle build (own wrapper, Gradle 9.9.4 + Fabric Loom 1.20.2 + JDK 25) producing `serverlang-fabric26_4_1-0.1.0+mc26.4.1.jar`, wired into the 1.20.1 build through `./gradlew build264`. 26.4 ships deobfuscated, so that build declares no mappings at all; 1.20.1 stays on Architectury Loom 1.3 / Gradle 8.7 / JDK 17 because the two Loom versions cannot share one build.
+- Three 26.4 API breaks are handled in `fabric264/src` only: `Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)` replaces `hasPermissionLevel` (fabric-command-api-v2 rejects raw lambda predicates), `StringArgument.word()` replaces brigadier `StringArgumentType` (not a `SerializableArgument`), and `SuggestionProviders.serverOnly(...)` replaces the removed `SharedSuggestionProvider`.
+- 26.4 renamed the content visitor to `visitUnbounded(...)`, so the 26.4 renderer uses that; keys that neither the bundled files nor the fallback language know now ask vanilla's own `Language` table first, so `time set day` prints `Set minecraft:overworld to time marker minecraft:day` instead of a raw key.
+- Sources were split into `src/main/java` (version-independent), `src/mc1201/java` (1.20.1-only) and `fabric264/src/main/java` (26.4-only); the 1.20.1 Fabric and Forge jars were rebuilt and re-run after the move with unchanged output.
+- CI now has two jobs (`build-1-20-1` on JDK 17, `build-26-4` on JDK 25).
 
 - **Loader jars are committed.** `.gitignore` used to let the whole `build/` directory through; it now whitelists only `fabric/build/libs/*.jar` and `forge/build/libs/*.jar` (intermediates, loom cache, `*-sources.jar`, `*-dev-shadow.jar` stay ignored), and both remapped jars are tracked so GitHub always carries a downloadable build.
 
@@ -143,11 +157,5 @@ Code is MIT licensed. The bundled language files derive from Minecraft's officia
 - Lookup order is now requested language → translation providers → fallback language → raw key, so a provider can override a vanilla key for a language that does not translate it.
 - `ServerLangApi`: two-argument calls such as `translate("key", value)` used to bind to a language-first overload and silently return `null`. First worked around with `translateIn(...)`; that overload has since been removed outright.
 - A broken file in `config/serverlang/lang/` now logs one `WARN` line with the reason instead of a full Gson stack trace.
-- `/serverlang missing` also reports keys that only the fallback language could answer.
-- Build: dropped `withSourcesJar()`, which made a local `./gradlew build` hang at `:remapping sources`.
-
-- Added the seven `command.*` keys (`command.unknown.command`, `command.context.here`, `command.unknown.argument`, …) to all three language files: syntax errors such as `/tp` or `/gamerule foo` used to print the raw key on the console. The bundled set is now 580 vanilla keys per language.
-- Ran a dedicated-server smoke test (Fabric Loader 0.15.11, Minecraft 1.20.1, fabric-api 0.92.2): command feedback, argument errors, `list`, `gamerule`, the external language file, the broken-file fallback and the `translateVanillaCommandFeedback` switch were all checked against real console output.
-- Added `docs/STATUS.md`: per-chain status (artifact → transport → consumer) with evidence for each link, the client-only test checklist in P0/P1/P2, and an empty test record table.
 
 Earlier entries are archived in [docs/CHANGELOG_ARCHIVE.md](docs/CHANGELOG_ARCHIVE.md).

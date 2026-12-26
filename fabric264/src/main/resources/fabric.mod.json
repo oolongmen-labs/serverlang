@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "serverlang",
+  "version": "${version}",
+  "name": "ServerLang",
+  "description": "Server-side console localization. Switch the dedicated server console into Chinese (or any other language), covering all vanilla command feedback, with a fallback to the original text and a public API for other mods.",
+  "authors": [
+    "RailwayLoverLM"
+  ],
+  "contact": {
+    "homepage": "https://github.com/oolongmen-labs/serverlang",
+    "sources": "https://github.com/oolongmen-labs/serverlang",
+    "issues": "https://github.com/oolongmen-labs/serverlang/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/serverlang/icon.png",
+  "environment": "server",
+  "entrypoints": {
+    "main": [
+      "com.lamian.serverlang.ServerLangFabric"
+    ]
+  },
+  "mixins": [
+    "serverlang-264.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "architectury": "*",
+    "minecraft": "~26.4",
+    "java": ">=25"
+  }
+}

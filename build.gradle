@@ -36,6 +36,16 @@ allprojects {
 rootProject.sourceSets.main.java.srcDirs = []
 rootProject.sourceSets.main.resources.srcDirs = []
 
+// fabric264 is its own Gradle build (Loom 1.20 needs Gradle 9.9 + Java 25, the 1.20.1 projects need
+// Architectury Loom 1.3 on Gradle 8.7 + Java 17; two Loom versions cannot share one build). This
+// task is the single entry point so CI and habit can still say `./gradlew build264`.
+tasks.register('build264', Exec) {
+    group = 'build'
+    description = 'Builds the Minecraft 26.4.x Fabric jar with the nested fabric264 build (needs JDK 25).'
+    workingDir = file('fabric264')
+    commandLine(System.getProperty('os.name').toLowerCase().contains('windows') ? 'gradlew.bat' : './gradlew', 'build')
+}
+
 subprojects {
     // Architectury Loom needs to know which loader it runs on; it reads 'loom.platform'.
     if (project.name == 'forge') {
@@ -49,7 +59,11 @@ subprojects {
     // One copy of the code, compiled independently by every platform subproject.
     sourceSets {
         main {
-            java.srcDirs = [rootProject.file('src/main/java'), file('src/main/java')]
+            java.srcDirs = [
+                    rootProject.file('src/main/java'),
+                    rootProject.file('src/mc1201/java'),
+                    file('src/main/java')
+            ]
             resources.srcDirs = [rootProject.file('src/main/resources'), file('src/main/resources')]
         }
     }

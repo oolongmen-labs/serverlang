@@ -1,0 +1,62 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+group = project.maven_group
+version = "${project.mod_version}+mc${project.minecraft_version}"
+
+base { archivesName = "${project.archives_base_name}-fabric${project.minecraft_version.replace('.', '_')}" }
+
+repositories {
+    maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+    maven { name = 'Architectury'; url = 'https://maven.architectury.dev/' }
+    mavenCentral()
+}
+
+// 26.4.x ships deobfuscated: there is no mappings line, the vanilla jar already carries the
+// official names this source is written against, and Fabric's intermediary is a no-op there.
+sourceSets {
+    main {
+        java.srcDirs = [file('../src/main/java'), file('src/main/java')]
+        resources.srcDirs = [file('../src/main/resources'), file('src/main/resources')]
+    }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = 'UTF-8'
+    it.options.release = 25
+}
+
+// The 1.20.1 mixin config targets a different method signature; this project ships its own.
+processResources {
+    inputs.property 'version', project.version
+    exclude 'serverlang.mixins.json'
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+}
+
+loom {
+    mods {
+        serverlang {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    // Loom 1.20 dropped the mod* configurations: dependencies are plain and get remapped for you.
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    implementation "dev.architectury:architectury-fabric:${project.architectury_api_version}"
+}
+
+jar {
+    from(file('../LICENSE')) {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}

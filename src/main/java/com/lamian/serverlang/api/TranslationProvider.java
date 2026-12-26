@@ -11,7 +11,7 @@ public interface TranslationProvider {
     /**
      * @param key translation key requested by the message being printed
      * @param language language code the console is currently using
-     * @param args arguments supplied to {@link net.minecraft.text.TranslatableTextContent}
+     * @param args arguments supplied to the translatable content of the message being printed
      * @return an already formatted string, or {@code null} to defer to the next provider
      */
     String translate(String key, String language, Object[] args);

@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-让 Minecraft **1.20.1 专用服务端**的控制台说中文——或者任何别的语言。**同一份源码同时构建 Fabric 与 Forge 两个版本。**
+让 Minecraft **1.20.1 专用服务端**（Fabric + Forge，同一份源码）和 **26.4.x**（Fabric）的控制台说中文——或者任何别的语言。
 
 一条命令切换语言，原版命令反馈、参数错误提示、内置控制台消息全部按所选语言输出；没有对应翻译的内容保持原本的英文。其它模组可以通过一个小接口把自己的翻译接进来。
 
@@ -11,7 +11,7 @@
 | 文档 | 内容 | 什么时候看 |
 | --- | --- | --- |
 | [docs/COMMANDS.md](docs/COMMANDS.md) | 每个命令与子命令的确切输出、副作用、Tab 补全 | 需要准确语法、或想知道某个子命令会写什么文件时 |
-| [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md) | 同一份源码如何同时构建 Fabric 与 Forge：目录结构、三处 loader 专有调用、refmap 与 `MixinConfigs` 要求、版本对应表、实跑证据 | 改构建、加平台、或想知道 Forge 端为什么不一样时 |
+| [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md) | 同一份源码如何同时构建 Fabric 与 Forge：目录结构、三处 loader 专有调用、refmap 与 `MixinConfigs` 要求、26.4 的独立子构建、版本对应表、实跑证据 | 改构建、加平台、或想知道 Forge 端 / 26.4 端为什么不一样时 |
 | [docs/STATUS.md](docs/STATUS.md) | 按「产物 → 传输/服务 → 消费端」拆开的每条链路状态与证据，以及只能客户端验证的实机测试清单 | 开服实测前、改完功能后确认进度时、或想知道某条链路到底做到哪一步时 |
 | [docs/WINDOWS.md](docs/WINDOWS.md) | Windows 控制台中文：怎么分清「方块/`???`（字体问题）」和「乱码（代码页与 JVM 编码不一致）」，按 JDK 版本给 `start.bat` 写法，以及启动自检会报什么 | Windows 服务器控制台中文显示不对时，或要写 `start.bat` 时 |
 
@@ -93,33 +93,47 @@ ServerLangApi.languages();                                  // 所有可选语�
 
 ## 版本支持
 
-| Minecraft | 状态 |
-| --- | --- |
-| 1.20.1 | 主目标；同一份源码构建 Fabric 与 Forge 两个 jar，两端均已实跑 |
-| 1.20.2 – 1.20.6 | 暂不支持；Forge 在该版本分裂为 NeoForge，将来另开一套 |
-| 1.21+ | 不支持，文本组件 API 已重构，需要单独分支 |
+| Minecraft | 产物 | 状态 |
+| --- | --- | --- |
+| 1.20.1 | `serverlang-fabric-*.jar` / `serverlang-forge-*.jar` | 主目标；同一份源码构建两个 jar，两端均已实跑 |
+| 26.4.x | `serverlang-fabric26_4_1-*.jar` | `fabric264/` 下的独立 Gradle 构建（26.4 起游戏已去混淆，因此没有 mappings）；已在 26.4.1 + Fabric Loader 0.20.1 实跑 |
+| 1.20.2 – 1.21.11 | — | 暂不支持；Forge 在该版本段分裂为 NeoForge，且 1.21 文本组件 API 大改，将来另开一套 |
 
 模组是服务端专用：`fabric.mod.json` 声明 `environment: "server"`，`ServerLang.init()` 另外校验 `Platform.getEnvironment() == Env.SERVER`，因此即使客户端误装，控制台输出也不会被改写。
 
 ## 构建
 
+两条构建线并存，因为工具链版本互斥：1.20.1 要 Architectury Loom 1.3（Gradle 8.7 + JDK 17），26.4 要 Fabric Loom 1.20.2（Gradle 9.9+，JVM 需 Java 25）。
+
 ```bash
+# 1.20.1，JDK 17
 ./gradlew build              # 两端一起
 ./gradlew :fabric:build      # 只构建 Fabric
 ./gradlew :forge:build       # 只构建 Forge
 # 产物：fabric/build/libs/serverlang-fabric-<版本>+mc1.20.1.jar
 #       forge/build/libs/serverlang-forge-<版本>+mc1.20.1.jar
+
+# 26.4.x Fabric，JDK 25
+./gradlew build264           # 转发到 fabric264/
+cd fabric264 && ./gradlew build
+# 产物：fabric264/build/libs/serverlang-fabric26_4_1-<版本>+mc26.4.1.jar
 ```
 
-共享代码在 `src/main/java`，由两个子项目各自编译；每个平台只额外提供入口类与模组元数据。细节见 [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md)。
+共享代码在 `src/main/java`（版本无关：配置、语言表、Windows 自检）与 `src/mc1201/java`（1.20.1 的渲染、命令、Mixin、API）；26.4 因为类名不同，在 `fabric264/src/main/java` 下有这四个文件的对应版本。细节见 [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md)。
 
-需要 JDK 17。每次 push 由 GitHub Actions 自动构建（[build.yml](.github/workflows/build.yml)）。
+1.20.1 需要 JDK 17，26.4 需要 JDK 25。每次 push 由 GitHub Actions 分别构建两条线（[build.yml](.github/workflows/build.yml) → `build-1-20-1` 与 `build-26-4`）。
 
 ## 授权与致谢
 
 代码使用 MIT 协议。内置语言文件来自 Minecraft 官方翻译，仅为让专用服务端能用非英语打印原版命令反馈而随包分发，**不**在 MIT 授权范围内。详见 [NOTICE.md](NOTICE.md)。
 
 ## 更新记录
+
+- **支持 Minecraft 26.4.x，采用嵌套构建。** `fabric264/` 是仓库内的第二个 Gradle 构建（自带 wrapper，Gradle 9.9.4 + Fabric Loom 1.20.2 + JDK 25），产出 `serverlang-fabric26_4_1-0.1.0+mc26.4.1.jar`，并通过根工程的 `./gradlew build264` 串起来。26.4 起游戏已去混淆，所以这条线完全不声明 mappings（也不再需要 yarn）。1.20.1 仍留在 Architectury Loom 1.3 / Gradle 8.7 / JDK 17，因为两个 Loom 版本无法共用一个构建。
+- 26.4 的三处 API 断裂只在 `fabric264/src` 里处理：权限判断改为 `Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)`（`hasPermissionLevel` 已删，且 fabric-command-api-v2 拒绝裸 lambda），参数改用原版 `StringArgument.word()`（brigadier 的 `StringArgumentType` 不再是 `SerializableArgument`，注册即崩），补全改用 `SuggestionProviders.serverOnly(...)`（`SharedSuggestionProvider` 已整个删除）。
+- 26.4 把内容访问器改名为 `visitUnbounded(...)`，26.4 的渲染器随之调整；另外新增一层兜底：内置词典与回退语言都查不到时先问原版 `Language` 表，因此 `time set day` 输出 `Set minecraft:overworld to time marker minecraft:day` 而不是裸 key。
+- 源码拆成 `src/main/java`（版本无关）、`src/mc1201/java`（1.20.1 专有）、`fabric264/src/main/java`（26.4 专有）；拆分后 1.20.1 的 Fabric 与 Forge jar 均重新构建并实跑，输出与拆分前一致。
+- CI 拆成两个 job：`build-1-20-1`（JDK 17）与 `build-26-4`（JDK 25）。
 
 ### 未发布
 
@@ -142,10 +156,5 @@ ServerLangApi.languages();                                  // 所有可选语�
 - `config/serverlang/lang/` 下的坏文件现在只打一行 `WARN` 带原因，不再输出完整 Gson 堆栈。
 - `/serverlang missing` 也会报告只能由回退语言回答的键。
 - 构建：去掉 `withSourcesJar()`，它会让本地 `./gradlew build` 卡在 `:remapping sources`。
-
-- 补齐 `command.*` 这 7 个键（`command.unknown.command`、`command.context.here`、`command.unknown.argument` 等）到三个语言文件：此前 `/tp`、`/gamerule foo` 这类语法错误会在控制台打印裸 key。内置键数现为每种语言 580 条原版键。
-- 做了一次专用服务端实跑（Fabric Loader 0.15.11、Minecraft 1.20.1、fabric-api 0.92.2）：命令反馈、参数错误、`list`、`gamerule`、外部语言文件、坏文件兜底和 `translateVanillaCommandFeedback` 开关都对着真实控制台输出核过。
-- 新增 `docs/STATUS.md`：按链路列出状态（产物 → 传输/服务 → 消费端）与每环证据，附 P0/P1/P2 实机测试清单和空的实测记录表。
-- README 增加文档索引表；此后每次功能改动除了更新记录，`docs/STATUS.md` 的状态列也要一起改。
 
 更早的条目归档在 [docs/CHANGELOG_ARCHIVE.md](docs/CHANGELOG_ARCHIVE.md)。
