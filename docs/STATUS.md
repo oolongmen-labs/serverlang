@@ -102,7 +102,7 @@ Minecraft 1.20.1 官方语言文件 ──[筛选 commands./command./argument./p
 |---|---|---|
 | Gradle 8.7 + Architectury Loom 1.3 + Architectury Plugin 3.4 + Yarn 1.20.1+build.10 组合可用 | ✅ 已实现 | `./gradlew :fabric:build :forge:build` 成功，两端各出 jar；构建日志 `Architect Plugin: 3.4.138 / Architectury Loom: 1.4.383` |
 | 本地构建不再卡死 | ✅ 已实现 | 已从 `build.gradle` 去掉 `withSourcesJar()`（卡在 `SourceRemapper.createMercuryWithClassPath`）；本地 `./gradlew build` 41 秒完成，连续三次构建均成功 |
-| CI 构建（`./gradlew build` + 上传产物） | ✅ 已实现 | GitHub Actions `build` 工作流在 main 上 passing；2026-12-26 起拆成 `build-1-20-1`（JDK 17）与 `build-26-4`（JDK 25）两个 job，见 §10 |
+| CI 构建（`./gradlew build` + 上传产物） | ✅ 已实现 | GitHub Actions `build` 工作流在 main 上 passing（含 Run 22）；2026-12-26 起拆成 `build-1-20-1`（JDK 17）与 `build-26-4`（JDK 25）两个 job，见 §10 |
 | 产物命名 | ✅ 已实现 | 改建后为两个产物：`fabric/build/libs/serverlang-fabric-0.1.0+mc1.20.1.jar`、`forge/build/libs/serverlang-forge-0.1.0+mc1.20.1.jar` |
 | 版本约束（`>=1.20 <1.20.2`） | ✅ 已实现 | `fabric.mod.json` 静态声明 |
 | 1.20.2 – 1.20.6 兼容 | ⛔ 未实现 | 该版本段 Forge 分裂为 NeoForge，已定为以后单独做；`fabric.mod.json` 的 `minecraft: >=1.20 <1.20.2` 会让不支持的版本在加载期明确拒绝，属预期内的优雅失败 |
@@ -197,7 +197,7 @@ src/main/java（版本无关：配置 / 语言表 / 自检）
 | 缺失键的原版兜底 | ✅ 已实现 | 26.4 新增了 1.20.1 词典里没有的键（如 `commands.time.set.time_marker`）。缺失时先查 `Language.getInstance()`，再退回键名：实跑 `time set day` → `Set minecraft:overworld to time marker minecraft:day`（修复前为裸 key），`missing` 仍计入统计 |
 | 26.4 渲染路径改造 | ✅ 已实现 | `Text`→`Component`、`getContent`→`getContents`、`contents.visit(...)` 在 26.4 改名 `visitUnbounded(...)`；编译与实跑均通过（`list`、`time set`、`set zh_tw` 三条命令含可翻译+占位符+字面三种内容） |
 | `ServerLangApi` 在 26.4 的类型替换 | 🟠 部分 | 26.4 用 `CommandSource` + `sendSystemMessage`（1.20.1 是 `CommandOutput` + `sendMessage`），`API_VERSION` 仍是 `"0.2"` 但签名类型随版本不同。已对接 1.20.1 的模组不能用同一份源码同时编两个版本；26.4 侧暂无第三方模组实测 |
-| CI 构建 26.4 | 🟡 待实机 | `.github/workflows/build.yml` 拆成 `build-1-20-1`（JDK 17）与 `build-26-4`（JDK 25，`working-directory: fabric264`）两个 job；本地两条线均已构建成功，**工作流本身尚未在 Actions 上跑过** |
+| CI 构建 26.4 | ✅ 已实现 | `.github/workflows/build.yml` 拆成 `build-1-20-1`（JDK 17）与 `build-26-4`（JDK 25，`working-directory: fabric264`）两个 job；提交 `335663e` 的 Run 22 在 main 上 passing，两条线各上传一个 artifact |
 | 26.4.1 以外的小版本（26.4.x） | 🟠 部分 | `fabric.mod.json` 声明 `minecraft: ~26.4`，理论上覆盖 26.4.x；只实跑过 26.4.1 |
 
 ---
