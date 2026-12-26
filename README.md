@@ -13,6 +13,7 @@ Tell the server console to speak Chinese — or any other language — with one 
 | [docs/COMMANDS.md](docs/COMMANDS.md) | Every command and subcommand with its exact output, side effects and tab completion | When you need the exact syntax or want to know what a subcommand writes to disk |
 | [docs/STATUS.md](docs/STATUS.md) | Every chain split into artifact → transport → consumer, with a status per link and the list of things only a real client can verify | Before a test session, after changing a feature, or when you need to know how far a chain actually got |
 | [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md) | How one source tree builds both loaders: project layout, the three loader-specific call sites, refmap/`MixinConfigs` requirements, version matrix and the real-run evidence | When touching the build, adding a platform, or wondering why the Forge jar behaves differently |
+| [docs/WINDOWS.md](docs/WINDOWS.md) | Chinese on the Windows console: telling boxes/`???` (font) from mojibake (code page vs JVM encoding), the `start.bat` recipes per JDK, and what the startup self-check reports | When Chinese text on a Windows server console looks wrong, or when writing a `start.bat` |
 
 ## What it does
 
@@ -126,6 +127,9 @@ Code is MIT licensed. The bundled language files derive from Minecraft's officia
 
 - **Loader jars are committed.** `.gitignore` used to let the whole `build/` directory through; it now whitelists only `fabric/build/libs/*.jar` and `forge/build/libs/*.jar` (intermediates, loom cache, `*-sources.jar`, `*-dev-shadow.jar` stay ignored), and both remapped jars are tracked so GitHub always carries a downloadable build.
 
+- **Windows console self-check.** When `os.name` says Windows, the mod reads the active console code page (`cmd /c chcp`) and the charset the JVM uses for `System.out`, prints one `INFO` line with both, and adds one `WARN` with the exact JVM flags when the pair cannot render Chinese. It only reports — nothing is changed, all failures are swallowed, and nothing is printed off Windows. See [docs/WINDOWS.md](docs/WINDOWS.md).
+- Added `docs/WINDOWS.md`: boxes/`???` mean the console font has no CJK glyphs, mojibake means code page and JVM encoding disagree; covers JDK 17 vs 18+ (`JEP 400`), two `start.bat` recipes, and why language files are safe (they are read and written as explicit UTF-8).
+- The check can be exercised on any platform with `-Dserverlang.debug.forceWindows`, `-Dserverlang.debug.codepage` and `-Dserverlang.debug.stdoutEncoding`; both the mismatch and the match case were run against a real 1.20.1 Fabric server.
 - **Package renamed** to `com.lamian.serverlang` (`io.github.railwayloverlm.serverlang` before) to avoid collisions. Breaking for source and binary: integrated mods must update imports and recompile. Mod id, `config/serverlang.json` and `assets/serverlang/lang/` are unchanged. Both jars were rebuilt and re-run on Fabric 1.20.1 and Forge 47.4.29 with unchanged output.
 - **`ServerLangApi` cleaned up**: the language-first `translate(language, key, args...)` overload and the fixed-arity `translate(key, arg)` are gone. Only `translate(key, args...)` (console language) and `translateIn(language, key, args...)` remain, so `translate("key", value)` can no longer bind to the wrong overload and return `null`. `API_VERSION` is now `0.2`.
 - **Cross-platform build.** The project is now an Architectury multi-project build: one source tree under `src/main/java`, compiled by `:fabric` and `:forge`, producing `serverlang-fabric-*.jar` and `serverlang-forge-*.jar`. Fabric 1.20.1 (Loader 0.15.11) and Forge 1.20.1 (47.4.29) were both run for real with Architectury API 9.2.14 and produced identical console output.
@@ -145,6 +149,5 @@ Code is MIT licensed. The bundled language files derive from Minecraft's officia
 - Added the seven `command.*` keys (`command.unknown.command`, `command.context.here`, `command.unknown.argument`, …) to all three language files: syntax errors such as `/tp` or `/gamerule foo` used to print the raw key on the console. The bundled set is now 580 vanilla keys per language.
 - Ran a dedicated-server smoke test (Fabric Loader 0.15.11, Minecraft 1.20.1, fabric-api 0.92.2): command feedback, argument errors, `list`, `gamerule`, the external language file, the broken-file fallback and the `translateVanillaCommandFeedback` switch were all checked against real console output.
 - Added `docs/STATUS.md`: per-chain status (artifact → transport → consumer) with evidence for each link, the client-only test checklist in P0/P1/P2, and an empty test record table.
-- README gained a documentation index table; every future feature change has to update both the changelog and the status columns in `docs/STATUS.md`.
 
 Earlier entries are archived in [docs/CHANGELOG_ARCHIVE.md](docs/CHANGELOG_ARCHIVE.md).

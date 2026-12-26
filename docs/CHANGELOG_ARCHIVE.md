@@ -6,6 +6,12 @@ The README changelog keeps the latest 20 entries only; older ones are moved here
 
 ---
 
+## Documentation index rule (archived 2026-12-26)
+
+- README gained a documentation index table; every future feature change has to update both the changelog and the status columns in `docs/STATUS.md`.
+
+---
+
 ## 0.1.0 — first release (archived 2026-12-13)
 
 - Console rewrite mixin on `MinecraftServer#sendMessage(Text)`, keeping the vanilla logger and log layout.

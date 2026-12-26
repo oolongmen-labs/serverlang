@@ -148,6 +148,29 @@ src/main/java（唯一一份源码）
 
 ---
 
+### 9. Windows 控制台显示链路（乱码与字体）
+
+```
+模组输出 ──> 原版 Log4j 控制台 appender ──> JVM System.out 字符集（JDK 17 跟随系统代码页 / 18+ 恒 UTF-8）
+                                                      └─> 控制台按「当前代码页」解码 ──> 窗口字体渲染字形
+```
+
+前两环决定会不会乱码（模组只能检测、不能改），最后一环决定会不会是方块（模组检测不到）。
+
+| 环节 | 状态 | 说明 / 证据 |
+|---|---|---|
+| 启动自检入口（仅 `os.name` 为 Windows，`init()` 内一行调用） | ✅ 已实现（服务端已跑过） | `docs/WINDOWS.md` 有调试开关；非 Windows 实跑（A 组）无任何与 Windows 相关的输出，见下文实测记录 |
+| 读取控制台代码页（`ProcessBuilder("cmd","/c","chcp")` + 超时强杀） | 🟠 部分 | 代码已写；Linux 上无法执行 `cmd`，真机上 `chcp` 的实际输出解析（含中文标签「活动代码页」）仍未验，只跑过 `-Dserverlang.debug.codepage` 注入路径 |
+| 读取 JVM `System.out` 字符集（`stdout.encoding` → `sun.stdout.encoding` → `Charset.defaultCharset()`） | 🟠 部分 | 三级回退代码已写；实跑用的是 `-Dserverlang.debug.stdoutEncoding` 注入，真实属性读取未在 Windows JDK 17/21 上验 |
+| 不匹配判定（65001 / 936 / 950 / 932 / 949 / 54936 / 其他） | 🟠 部分 | 两种组合实跑：`936 + UTF-8` 出 WARN（B 组），`65001 + UTF-8` 只有 INFO 不出 WARN（C 组）；其余代码页分支与「`65001` + GBK」反向组合未跑 |
+| 启动时的 INFO 一行（代码页 + JVM 编码 + 文档指路） | ✅ 已实现（服务端已跑过） | B 组日志第 68 行：`Windows console detected (code page 936, JVM writes UTF-8)…` |
+| 不匹配时的 WARN 一行（含该加的 JVM 参数） | ✅ 已实现（服务端已跑过） | B 组日志第 69 行，原文见 `docs/WINDOWS.md` 第 3 节 |
+| 只提示不干预（不设属性、不改代码页、不写文件） | ✅ 已实现（服务端已跑过） | 全类唯一外部调用是只读的 `cmd /c chcp`；无 `System.setProperty`、无配置写入 |
+| 异常不影响启动（外层 `catch (Throwable)`） | 🟠 部分 | 兜底已写；未构造异常场景（`cmd` 不存在、超时、非数字输出）实测 |
+| 字体问题（`□□□` / `???`） | ⛔ 未实现 | Java 拿不到控制台字体，无法自动检测；只在 `docs/WINDOWS.md` 里给了处置办法，WARN 文案里带一句指向 |
+
+---
+
 ## 二、实机测试清单
 
 > 只列**客户端才能验证**的项。服务端能验的（启动日志、控制台输出、命令返回值、配置文件读写、jar 内容）不在这里重复，已在上面的状态表里给了实跑证据。
@@ -187,6 +210,9 @@ src/main/java（唯一一份源码）
 | 2026-12-13 | Forge 1.20.1-47.4.29 + Architectury API 9.2.14，JDK 17，Linux 无头 | Forge 端同一串命令输出与 Fabric 逐行一致 | 首次启动曾因首启工件（`ImmediateWindowHandler` 阶段 coremod 报错）崩一次，二次启动即正常；无模组/仅 Architectury/两者齐装三种组合均已对照 |
 | 2026-12-13 | 包名迁移后复测：Fabric Loader 0.15.11 / Forge 47.4.29，各装 Architectury API 9.2.14 | 两端均正常，mixin 仍命中，输出与迁移前一致 | 迁移只动 Java 包名，模组 id、配置路径、语言资源路径未变 |
 | 2026-12-13 | 包名定为 `com.lamian.serverlang` + 清理 `translate` 重载后复测：同上两端 | 两端 `status`/`time set`/`set zh_tw`/`time set night`/`reload` 全部正常，输出与清理前一致 | 折叠重载只影响 API 使用者，不影响命令链路；`javap` 确认只剩一个 `translate` 签名 |
+| 2026-12-26 | Fabric Loader 0.15.11 + MC 1.20.1 + fabric-api 0.92.2 + Architectury API 9.1.12，JDK 17，Linux 无头；无客户端 | A 组（无调试开关）Windows 自检完全静默，`status`/`list` 输出与改前一致 | 证明非 Windows 分支不产生任何额外输出 |
+| 2026-12-26 | 同上，`-Dserverlang.debug.forceWindows=true -Dserverlang.debug.codepage=936 -Dserverlang.debug.stdoutEncoding=UTF-8` | B 组：INFO 一行列出代码页 936 与 JVM UTF-8，随后 WARN 一行给出 `chcp 65001` / `-Dstdout.encoding=GBK` 两种改法 | 复现了「简体中文 Windows + JDK 18+」这一最常见乱码组合；输出原文见 `docs/WINDOWS.md` |
+| 2026-12-26 | 同上，`-Dserverlang.debug.codepage=65001 -Dserverlang.debug.stdoutEncoding=UTF-8` | C 组：只有 INFO，无 WARN | 匹配时不误报 |
 
 ### 本轮实跑发现（2026-12-11）
 

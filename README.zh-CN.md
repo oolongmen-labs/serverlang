@@ -13,6 +13,7 @@
 | [docs/COMMANDS.md](docs/COMMANDS.md) | 每个命令与子命令的确切输出、副作用、Tab 补全 | 需要准确语法、或想知道某个子命令会写什么文件时 |
 | [docs/ARCHITECTURY.md](docs/ARCHITECTURY.md) | 同一份源码如何同时构建 Fabric 与 Forge：目录结构、三处 loader 专有调用、refmap 与 `MixinConfigs` 要求、版本对应表、实跑证据 | 改构建、加平台、或想知道 Forge 端为什么不一样时 |
 | [docs/STATUS.md](docs/STATUS.md) | 按「产物 → 传输/服务 → 消费端」拆开的每条链路状态与证据，以及只能客户端验证的实机测试清单 | 开服实测前、改完功能后确认进度时、或想知道某条链路到底做到哪一步时 |
+| [docs/WINDOWS.md](docs/WINDOWS.md) | Windows 控制台中文：怎么分清「方块/`???`（字体问题）」和「乱码（代码页与 JVM 编码不一致）」，按 JDK 版本给 `start.bat` 写法，以及启动自检会报什么 | Windows 服务器控制台中文显示不对时，或要写 `start.bat` 时 |
 
 ## 它做了什么
 
@@ -121,6 +122,12 @@ ServerLangApi.languages();                                  // 所有可选语�
 ## 更新记录
 
 ### 未发布
+
+- **构建产物纳入版本库**：`.gitignore` 原本放行整个 `build/`，现在只白名单 `fabric/build/libs/*.jar` 与 `forge/build/libs/*.jar`（中间产物、loom 缓存、`*-sources.jar`、`*-dev-shadow.jar` 仍然忽略），两个 remap 后的 jar 也一并跟踪，这样 GitHub 上始终有一份可直接下载的构建。
+
+- **Windows 控制台自检**：`os.name` 为 Windows 时，读取当前控制台代码页（`cmd /c chcp`）与 JVM 写 `System.out` 用的字符集，打一行 `INFO` 把两者都列出来；两者不可能同时显示中文时，再补一行 `WARN` 给出该加的 JVM 参数。只提示、不改任何东西，异常全部吞掉，非 Windows 平台完全静默。详见 [docs/WINDOWS.md](docs/WINDOWS.md)。
+- 新增 `docs/WINDOWS.md`：方块/`???` 是控制台字体没有 CJK 字形，乱码是代码页与 JVM 编码不一致；覆盖 JDK 17 与 18+（`JEP 400`）的差别、两套 `start.bat` 写法，以及为什么调 JVM 参数不会读坏语言文件（读写一律显式 UTF-8）。
+- 自检可用 `-Dserverlang.debug.forceWindows`、`-Dserverlang.debug.codepage`、`-Dserverlang.debug.stdoutEncoding` 在任意平台复现；不匹配与匹配两种情况都已在真实 1.20.1 Fabric 服务端上跑过。
 
 - **跨平台构建**：项目改为 Architectury 多项目结构，`src/main/java` 一份源码由 `:fabric` 与 `:forge` 分别编译，产出 `serverlang-fabric-*.jar` 与 `serverlang-forge-*.jar`。Fabric 1.20.1（Loader 0.15.11）与 Forge 1.20.1（47.4.29）均配 Architectury API 9.2.14 实跑通过，两端输出逐行一致。
 - 三处 loader 专有调用已替换（`CommandRegistrationEvent`、`Platform#getConfigFolder`/`getGameFolder`、两个薄入口类）。`ServerLangApi` 一行未改，已对接的模组无需重新适配。

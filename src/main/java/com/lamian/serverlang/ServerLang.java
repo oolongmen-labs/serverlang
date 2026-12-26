@@ -2,6 +2,7 @@ package com.lamian.serverlang;
 
 import com.lamian.serverlang.command.ServerLangCommand;
 import com.lamian.serverlang.config.ServerLangConfig;
+import com.lamian.serverlang.console.WindowsConsoleCheck;
 import com.lamian.serverlang.lang.LanguageStore;
 import dev.architectury.event.events.common.CommandRegistrationEvent;
 import dev.architectury.platform.Platform;
@@ -39,6 +40,8 @@ public final class ServerLang {
         }
         config = ServerLangConfig.load();
         LanguageStore.get().reload();
+        // Windows only: report a console code page / JVM encoding mismatch. Reports, never changes.
+        WindowsConsoleCheck.run();
         CommandRegistrationEvent.EVENT.register(
                 (dispatcher, registryAccess, environment) -> ServerLangCommand.register(dispatcher));
         LOGGER.info(
